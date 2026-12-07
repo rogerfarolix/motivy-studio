@@ -640,7 +640,7 @@ $('g-render').addEventListener('click', async () => {
 $('g-copy-brief').addEventListener('click', async () => {
   const brief = `Génère un visuel de publication via motivy_render_visual (MCP motivy) sur le sujet : "${$('g-title').value.trim() || 'À définir'}", style "${$('g-style').value}", format "${$('g-platform').value}".`;
   await desktop.copyText(brief);
-  $('g-msg').textContent = 'Brief visuel copié pour Antigravity / Claude.';
+  $('g-msg').textContent = 'Brief visuel copié pour ton IA.';
 });
 
 function showVisualPreview(path) {
@@ -766,7 +766,7 @@ $('c-render').addEventListener('click', async () => {
 $('c-copy-brief').addEventListener('click', async () => {
   const brief = `Crée et génère un carrousel panoramique continu via motivy_render_carousel (MCP motivy) avec le thème "${$('c-theme').value}" (consulte motivy_get_rules et motivy_list_assets d'abord).`;
   await desktop.copyText(brief);
-  $('c-msg').textContent = 'Brief carrousel copié pour Antigravity / Claude.';
+  $('c-msg').textContent = 'Brief carrousel copié pour ton IA.';
 });
 
 function renderCarouselPreview(res) {
@@ -1067,7 +1067,7 @@ async function enregistrerAccueil(ev) {
     $('accueil').classList.add('hidden');
     await ouvrirAccueil(false);
     afficherPremiersPas();
-    toast('Profil enregistré. Ouvre Claude Code ou Antigravity et dis : « monte ma vidéo avec Motivy ».');
+    toast('Profil enregistré. Ouvre ton IA et dis : « monte ma vidéo avec Motivy ».');
   } catch (e) {
     msg.textContent = `Impossible d'enregistrer : ${e.message || e}`;
   }
@@ -1098,12 +1098,12 @@ function ligneIA(nom, e) {
 async function afficherIA(cible) {
   const r = await api('/api/desktop/ia');
   state.ia = r;
-  const html = ligneIA('Claude Code', r.claude) + ligneIA('Antigravity', r.antigravity);
+  const html = ligneIA('Claude Code', r.claude) + ligneIA('Antigravity', r.antigravity) + ligneIA('Grok Build', r.cursor);
   document.querySelectorAll(cible).forEach((el) => { el.innerHTML = html; });
-  const aucun = !r.claude.installe && !r.antigravity.installe;
+  const aucun = !r.claude.installe && !r.antigravity.installe && !r.cursor.installe;
   document.querySelectorAll('.ia-aide').forEach((el) => {
     el.textContent = aucun
-      ? 'Installe Claude Code (abonnement Claude) ou Antigravity (compte Google), puis clique sur « Brancher Motivy ».'
+      ? 'Installe Claude Code (abonnement Claude), Antigravity (compte Google) ou Grok Build, puis clique sur « Brancher Motivy ».'
       : 'Une fois branché, redémarre ton IA puis dis-lui la phrase ci-dessous.';
   });
   return r;
@@ -1114,7 +1114,7 @@ async function brancherIA(bouton) {
   try {
     await api('/api/desktop/ia/brancher', { method: 'POST' });
     await afficherIA('.ia-etat');
-    toast('Motivy est branché. Redémarre Claude Code ou Antigravity pour qu\'il voie les outils Motivy.');
+    toast('Motivy est branché. Redémarre ton IA pour qu\'elle voie les outils Motivy.');
   } catch (e) {
     toast(`Branchement impossible : ${e.message || e}`);
   } finally {

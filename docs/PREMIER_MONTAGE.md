@@ -1,7 +1,7 @@
 # Ton premier montage avec Motivy
 
-Compte un quart d'heure, sans le temps de rendu. Il te faut Windows 10 ou 11, un abonnement Claude (pour Claude Code)
-ou Google (pour Antigravity), et un téléphone sur le même Wi-Fi que ton PC.
+Compte un quart d'heure, sans le temps de rendu. Il te faut Windows 10 ou 11, un abonnement Claude (pour Claude Code),
+Google (pour Antigravity) ou Grok Build, et un téléphone sur le même Wi-Fi que ton PC.
 
 ## 1. Installer
 
@@ -12,9 +12,9 @@ powershell -ExecutionPolicy Bypass -File installateur\installer.ps1
 ```
 
 L'installateur ajoute ce qui manque (Python, ffmpeg, Node.js), installe Motivy dans un dossier isolé, le branche sur
-Claude Code et Antigravity et crée le raccourci Motivy sur ton bureau. Sur une petite machine, ajoute `-Leger`.
+Claude Code, Antigravity et Grok Build et crée le raccourci Motivy sur ton bureau. Sur une petite machine, ajoute `-Leger`.
 
-Si tu installes Claude Code ou Antigravity après Motivy, branche-les ensuite depuis l'écran d'accueil (étape « Ton
+Si tu installes Claude Code, Antigravity ou Grok Build après Motivy, branche-les ensuite depuis l'écran d'accueil (étape « Ton
 IA ») ou avec `python -m motivy_local.brancher_ia`, lancé depuis le dossier `python`.
 
 ## 2. Ouvrir Motivy et te présenter
@@ -42,7 +42,7 @@ même Wi-Fi.
 
 ## 5. Demander le montage à ton IA
 
-Ouvre Claude Code ou Antigravity et écris par exemple :
+Ouvre Claude Code, Antigravity ou Grok Build et écris par exemple :
 
 > Monte la vidéo que je viens d'envoyer avec Motivy. Voici mon script : …
 
@@ -69,7 +69,7 @@ jour », attends la fin du script, puis relance Motivy et ton IA. Tes profils et
 | Problème | Solution |
 |---|---|
 | L'application reste sur « Démarrage moteur… » | Ferme-la et relance-la. Si ça continue, relance l'installateur : il peut tourner plusieurs fois sans risque. |
-| Ton IA ne voit pas les outils `motivy_*` | Lance `python -m motivy_local.brancher_ia`, puis redémarre Claude Code ou Antigravity. |
+| Ton IA ne voit pas les outils `motivy_*` | Lance `python -m motivy_local.brancher_ia`, puis redémarre Claude Code, Antigravity ou Grok Build. |
 | Le téléphone n'ouvre pas le lien | Vérifie que les deux appareils sont sur le même Wi-Fi et que le pare-feu de Windows autorise Python sur le réseau privé. |
 | Le rendu est très long | Active le mode léger dans l'écran « Mon profil » : le décor n'est plus flouté. |
 | Un mot est coupé ou un raté est resté | Indique le moment à ton IA (« vers 2:10 ») : elle réécoute le passage et corrige. |
