@@ -6,6 +6,12 @@ une correction, le deuxième pour une nouveauté, le premier pour un changement 
 
 L'application te prévient au démarrage quand une nouvelle version est publiée, et la met à jour en un clic.
 
+## Non publié
+
+### Ajouté
+- Grok Build (ancien nom : Cursor) peut piloter Motivy. Le branchement écrit le serveur MCP dans `~/.cursor/mcp.json`
+  et copie le skill de montage. L'écran « Ton IA » l'affiche à côté de Claude Code et Antigravity.
+
 ## [0.2.1] - 2026-12-02
 
 ### Ajouté
