@@ -85,8 +85,8 @@ installer_integration() {
         install -D -m 644 "$racine/installateur/linux/icones/${taille}x${taille}/motivy-studio.png" \
             "$prefixe/share/icons/hicolor/${taille}x${taille}/apps/motivy-studio.png"
     done
-    install -D -m 644 "$racine/installateur/linux/org.motivy.Studio.desktop" \
-        "$prefixe/share/applications/org.motivy.Studio.desktop"
+    install -D -m 644 "$racine/installateur/linux/motivy-studio.desktop" \
+        "$prefixe/share/applications/motivy-studio.desktop"
     mkdir -p "$prefixe/share/metainfo"
     sed -e "s/@VERSION@/$version_app/" -e "s/@DATE@/$(date -u -d "@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%F)/" \
         "$racine/installateur/linux/org.motivy.Studio.metainfo.xml" > "$prefixe/share/metainfo/org.motivy.Studio.metainfo.xml"

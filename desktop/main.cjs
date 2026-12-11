@@ -14,6 +14,8 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const PYTHON_DIR = path.join(ROOT_DIR, 'python');
 const paquetDeb = process.env.MOTIVY_DEB === '1';
 if (paquetDeb) app.setName('Motivy Studio');
+// Lie la fenêtre à l'entrée de menu (icône du dock, bouton Épingler) : même nom que motivy-studio.desktop.
+if (process.platform === 'linux') app.setDesktopName('motivy-studio.desktop');
 
 let apiProcess = null;
 let preparateur = null;

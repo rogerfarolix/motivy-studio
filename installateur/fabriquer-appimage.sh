@@ -37,12 +37,12 @@ assembler_application "$arch" "$application" "$travail"
 install -D -m 755 "$racine/installateur/linux/AppRun" "$appdir/AppRun"
 installer_integration "$appdir/usr"
 # L'AppImage exige l'entrée de menu et l'icône à la racine.
-cp "$appdir/usr/share/applications/org.motivy.Studio.desktop" "$appdir/org.motivy.Studio.desktop"
+cp "$appdir/usr/share/applications/motivy-studio.desktop" "$appdir/motivy-studio.desktop"
 cp "$appdir/usr/share/icons/hicolor/256x256/apps/motivy-studio.png" "$appdir/motivy-studio.png"
 ln -s motivy-studio.png "$appdir/.DirIcon"
 # Exec doit viser AppRun : appimaged et AppImageLauncher réécrivent ensuite la ligne.
-sed -i 's/^Exec=.*/Exec=AppRun %U/; /^TryExec=/d' "$appdir/org.motivy.Studio.desktop"
-desktop-file-validate "$appdir/org.motivy.Studio.desktop"
+sed -i 's/^Exec=.*/Exec=AppRun %U/; /^TryExec=/d' "$appdir/motivy-studio.desktop"
+desktop-file-validate "$appdir/motivy-studio.desktop"
 
 mkdir -p "$destination"
 livrable="$destination/Motivy_Studio-${version_app}-${outil_nom}.AppImage"

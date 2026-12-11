@@ -9,7 +9,7 @@ cible="$donnees/motivy-studio"
 bin="$HOME/.local/bin"
 
 if [[ "${1:-}" == --retirer ]]; then
-    rm -rf -- "$cible" "$bin/motivy-studio" "$donnees/applications/org.motivy.Studio.desktop" \
+    rm -rf -- "$cible" "$bin/motivy-studio" "$donnees/applications/motivy-studio.desktop" \
         "$donnees/metainfo/org.motivy.Studio.metainfo.xml"
     rm -f -- "$donnees"/icons/hicolor/*/apps/motivy-studio.png
     printf '%s\n' 'Motivy Studio est retiré. Tes projets restent dans ~/.motivy.'
@@ -32,8 +32,8 @@ python3 "$cible/python/preparer_linux.py" --systeme || {
 }
 ln -sf "$cible/bin/motivy-studio" "$bin/motivy-studio"
 cp -a "$ici/usr/share/icons" "$ici/usr/share/metainfo" "$donnees/" 2>/dev/null || true
-sed "s#^Exec=.*#Exec=$bin/motivy-studio %U#; /^TryExec=/d" "$ici/usr/share/applications/org.motivy.Studio.desktop" \
-    > "$donnees/applications/org.motivy.Studio.desktop"
+sed "s#^Exec=.*#Exec=$bin/motivy-studio %U#; /^TryExec=/d" "$ici/usr/share/applications/motivy-studio.desktop" \
+    > "$donnees/applications/motivy-studio.desktop"
 command -v update-desktop-database >/dev/null && update-desktop-database "$donnees/applications" || true
 command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t "$donnees/icons/hicolor" || true
 printf '%s\n' 'Motivy Studio est installé. Ouvre-le depuis le menu Applications (ou lance motivy-studio).'

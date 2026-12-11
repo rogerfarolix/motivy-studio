@@ -40,7 +40,7 @@ chmod 4755 %{buildroot}/usr/lib/motivy-studio/electron/chrome-sandbox
 %files
 /usr/lib/motivy-studio
 /usr/bin/motivy-studio
-/usr/share/applications/org.motivy.Studio.desktop
+/usr/share/applications/motivy-studio.desktop
 /usr/share/icons/hicolor/*/apps/motivy-studio.png
 /usr/share/metainfo/org.motivy.Studio.metainfo.xml
 %license /usr/share/licenses/motivy-studio/LICENSE

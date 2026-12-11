@@ -37,6 +37,9 @@ def installer_systeme() -> None:
     racine = APP.parent
     venv = racine / "venv"
     navigateur = racine / "chromium"
+    if moteur_systeme() is not None and navigateur.is_dir():
+        print("Motivy Studio : moteur déjà prêt.", flush=True)
+        return
     if venv.exists():
         shutil.rmtree(venv)
     print("Motivy Studio : préparation du moteur (une seule fois, quelques minutes)…", flush=True)

@@ -10,7 +10,7 @@
     <p>Motivy Studio est une application de bureau pour monter des vidéos verticales, générer des visuels et des carrousels, avec transcription et détourage en local.</p>
     <p>Un serveur MCP intégré permet de la piloter depuis Claude Code, Antigravity ou Grok Build.</p>
   </description>
-  <launchable type="desktop-id">org.motivy.Studio.desktop</launchable>
+  <launchable type="desktop-id">motivy-studio.desktop</launchable>
   <url type="homepage">https://github.com/rogerfarolix/motivy-studio</url>
   <url type="bugtracker">https://github.com/rogerfarolix/motivy-studio/issues</url>
   <provides><binary>motivy-studio</binary></provides>

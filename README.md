@@ -99,90 +99,111 @@ Au premier montage, les modèles de détourage et de transcription se téléchar
 
 ## Installation sous Linux
 
-### Une seule commande
+Motivy Studio s'installe comme une vraie application : une icône dans le menu Applications, que tu peux épingler au
+dock, et un clic pour l'ouvrir. Toutes les dépendances (Python, Chromium, FFmpeg) s'installent **pendant
+l'installation**. Le lancement ne télécharge plus rien. Prévois quelques minutes, un accès à Internet et environ
+2 Go d'espace disque.
 
-Sous Ubuntu, Debian, Zorin, Linux Mint, Fedora et dérivés, cette commande télécharge la dernière version, vérifie le
-fichier, installe l'application avec toutes ses dépendances (Python, Chromium, FFmpeg) et pose l'icône dans le menu
-Applications :
+### Le plus simple : une commande
+
+Sous Ubuntu, Debian, Zorin, Linux Mint, Fedora et dérivés (PC Intel/AMD ou ARM 64 bits) :
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/rogerfarolix/motivy-studio/main/installateur/installer-linux.sh | bash
 ```
 
-L'installation prend quelques minutes, une seule fois. Ensuite, un clic sur l'icône **Motivy Studio** ouvre
-l'application directement, sans rien retélécharger. Pour retirer l'application : `sudo apt remove motivy-studio` ou
-`sudo dnf remove motivy-studio`.
+La commande détecte ta distribution et ton processeur, télécharge la dernière version, vérifie son empreinte SHA-256,
+l'installe avec `apt` ou `dnf` (le mot de passe `sudo` est demandé), puis te dit quand c'est prêt. Ouvre ensuite
+**Motivy Studio** depuis le menu Applications. Pour épingler : lance l'application, clic droit sur son icône dans le
+dock, **Épingler au dock** (sous GNOME), ou clic droit dans le menu Applications, **Ajouter aux favoris**.
 
-### Paquet Debian
+### Choisir un fichier à la main
 
-Sur Zorin OS 18 ou Ubuntu 24.04, télécharge le fichier `.deb` depuis la
-[page des versions](https://github.com/rogerfarolix/motivy-studio/releases). Choisis `amd64` pour un PC Intel ou
-AMD, ou `arm64` pour une machine ARM 64 bits. Vérifie avec `dpkg --print-architecture`.
-Ouvre le fichier avec le gestionnaire de paquets ou installe-le avec APT depuis le dossier de
-téléchargement en adaptant le nom du fichier.
+Télécharge le fichier de la dernière version sur la
+[page des versions](https://github.com/rogerfarolix/motivy-studio/releases/latest). `x86_64` (ou `amd64`) convient
+aux PC Intel et AMD, `aarch64` (ou `arm64`) aux machines ARM 64 bits. `uname -m` donne la tienne.
 
-```bash
-sudo apt install ./motivy-studio_0.4.0-1_amd64.deb
-```
+| Ta distribution | Fichier | Commande |
+| --- | --- | --- |
+| Ubuntu, Debian, Zorin, Mint | `motivy-studio_<version>-1_amd64.deb` | `sudo apt install ./motivy-studio_<version>-1_amd64.deb` |
+| Fedora, openSUSE | `motivy-studio-<version>-1.x86_64.rpm` | `sudo dnf install ./motivy-studio-<version>-1.x86_64.rpm` |
+| Toutes les autres | `Motivy_Studio-<version>-x86_64.AppImage` | `chmod +x Motivy_Studio-*.AppImage && ./Motivy_Studio-*.AppImage` |
+| Sans droits administrateur | `motivy-studio-<version>-linux-x86_64.tar.gz` | `tar xzf motivy-studio-*.tar.gz && cd motivy-studio-*/ && ./installer.sh` |
 
-Ouvre **Motivy Studio** dans le menu Applications. Le paquet embarque Electron et prépare Python et Chromium
-pendant l'installation (réseau nécessaire à ce moment-là) : le lancement ne télécharge plus rien. Si cette étape
-échoue, relance-la avec `sudo python3 /usr/lib/motivy-studio/python/preparer_linux.py --systeme`. À défaut,
-Motivy prépare le moteur au premier lancement et le journal est dans
-`${XDG_CACHE_HOME:-$HOME/.cache}/motivy-studio/installation.log`.
-La variante autonome embarque ces dépendances et s'installe hors ligne. Le premier montage
-télécharge ensuite les modèles de transcription et de détourage nécessaires.
+Pour vérifier un fichier téléchargé, récupère `SHA256SUMS` sur la même page puis lance
+`sha256sum --check --ignore-missing SHA256SUMS` dans le dossier de téléchargement.
 
-Le paquet stocke les nouveaux projets et rendus dans `~/.motivy/studio/`. Les profils et la configuration
-restent dans `~/.motivy/`. Si tu utilises déjà la version lancée depuis Git, ferme-la avant d'ouvrir le
-paquet. Ses projets restent dans le dépôt où tu les as créés.
-
-Pour mettre à jour Motivy, installe le nouveau fichier `.deb` avec APT. Pour retirer l'application,
-utilise `sudo apt remove motivy-studio`. Les fichiers utilisateur restent sur le disque.
-
-Pour fabriquer les paquets depuis le dépôt, installe Git, Node.js avec npm, FFmpeg, curl, unzip, binutils
-et dpkg-dev, puis lance les commandes suivantes. Les fichiers sortent dans `dist/`.
+Exemple complet en ligne de commande, pour la version 0.3.0 sur un PC Intel ou AMD sous Ubuntu :
 
 ```bash
-bash installateur/fabriquer-deb.sh amd64
-bash installateur/fabriquer-deb.sh arm64
+cd ~/Téléchargements
+curl -LO https://github.com/rogerfarolix/motivy-studio/releases/download/v0.3.0/motivy-studio_0.3.0-1_amd64.deb
+curl -LO https://github.com/rogerfarolix/motivy-studio/releases/download/v0.3.0/SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+sudo apt install ./motivy-studio_0.3.0-1_amd64.deb
 ```
 
-Pour fabriquer la variante autonome, fournis les roues Python 3.12 de l’architecture cible avec
-`MOTIVY_WHEELHOUSE` et le dossier des navigateurs du même Playwright avec `MOTIVY_CHROMIUM_CACHE`.
+### Ce que fait chaque format
 
-### AppImage (toute distribution)
+- **`.deb` et `.rpm`** (recommandés) : installent l'application dans `/usr/lib/motivy-studio`, ajoutent l'icône et
+  l'entrée de menu, et préparent Python et Chromium à l'installation. Le bac à sable de Chromium reste actif. Sous
+  Fedora, FFmpeg vient de [RPM Fusion](https://rpmfusion.org) : active-le puis `sudo dnf install ffmpeg` si besoin.
+- **AppImage** : un seul fichier, sans installation système. Python 3.12 ou plus récent avec `venv` (`python3-venv`
+  sous Debian et Ubuntu) et FFmpeg doivent déjà être présents. Le moteur se prépare au **premier lancement
+  seulement** (réseau nécessaire une fois). Sous Ubuntu 24.04, installe `libfuse2t64` si elle refuse de démarrer, ou
+  lance-la avec `--appimage-extract-and-run`. Pour l'ajouter au menu avec son icône, utilise
+  [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) ou
+  [AppImageLauncher](https://github.com/TheAssassin/AppImageLauncher). Le bac à sable de Chromium y est désactivé.
+- **Archive portable** : `./installer.sh` copie l'application dans `~/.local/share/motivy-studio`, prépare le moteur,
+  ajoute l'icône et l'entrée de menu et crée `~/.local/bin/motivy-studio`. `./installer.sh --retirer` désinstalle.
 
-Télécharge `Motivy_Studio-<version>-x86_64.AppImage` (ou `aarch64`) depuis la page des versions, puis :
+### Où sont mes fichiers
+
+Les nouveaux projets et rendus sont dans `~/.motivy/studio/`. Les profils et la configuration restent dans
+`~/.motivy/`. Si tu utilises déjà la version lancée depuis Git, ferme-la avant d'ouvrir le paquet : ses projets
+restent dans le dépôt où tu les as créés.
+
+### Mettre à jour
+
+Relance la commande d'installation ou installe le nouveau fichier avec la même commande qu'au départ
+(`sudo apt install ./nouveau.deb`, `sudo dnf install ./nouveau.rpm`). Quand les dépendances n'ont pas changé, la mise
+à jour est immédiate. Pour l'AppImage, remplace le fichier. Pour l'archive, relance `./installer.sh`.
+
+### Désinstaller
 
 ```bash
-chmod +x Motivy_Studio-*.AppImage
-./Motivy_Studio-*.AppImage
+sudo apt remove motivy-studio      # Ubuntu, Debian, Zorin, Mint
+sudo dnf remove motivy-studio      # Fedora
 ```
 
-Elle prépare son moteur au premier lancement seulement (une fois, réseau nécessaire). Elle demande Python 3.12 ou plus récent avec `venv` (`python3-venv` sous Debian et Ubuntu) et FFmpeg, comme le
-paquet `.deb`. Sous Ubuntu 24.04, installe `libfuse2t64` si l'AppImage refuse de démarrer, ou lance-la avec
-`--appimage-extract-and-run`. Pour l'ajouter au menu Applications avec son icône, utilise
-[AppImageLauncher](https://github.com/TheAssassin/AppImageLauncher) ou Gear Lever. Le bac à sable de Chromium est
-désactivé dans l'AppImage ; préfère le `.deb` ou le `.rpm` si tu peux.
+Tes projets et ta configuration dans `~/.motivy/` restent sur le disque.
 
-### Paquet RPM (Fedora, openSUSE)
+### En cas de problème
+
+- **La préparation a échoué** (réseau coupé pendant l'installation) : relance
+  `sudo python3 /usr/lib/motivy-studio/python/preparer_linux.py --systeme`, ou ouvre simplement l'application, qui
+  termine la préparation au premier lancement. Le journal est dans
+  `${XDG_CACHE_HOME:-$HOME/.cache}/motivy-studio/installation.log`.
+- **L'icône du dock est un engrenage** : ferme Motivy, déconnecte-toi puis reconnecte-toi pour que le bureau relise
+  les entrées de menu.
+- **Le port 8765 est déjà utilisé** : ferme l'autre instance de Motivy.
+
+### Fabriquer les paquets soi-même
+
+Installe Git, Node.js avec npm, FFmpeg, curl, unzip, binutils et dpkg-dev (plus `rpm` pour le RPM et
+`desktop-file-utils` pour l'AppImage), puis lance les scripts depuis le dépôt. Les fichiers sortent dans `dist/`.
 
 ```bash
-sudo dnf install ./motivy-studio-0.4.0-1.x86_64.rpm
+bash installateur/fabriquer-deb.sh amd64        # ou arm64
+bash installateur/fabriquer-rpm.sh amd64
+bash installateur/fabriquer-appimage.sh amd64
+bash installateur/fabriquer-archive.sh amd64
 ```
 
-FFmpeg doit être installé (sous Fedora, activer [RPM Fusion](https://rpmfusion.org) puis `sudo dnf install ffmpeg`).
-Retrait : `sudo dnf remove motivy-studio`.
-
-### Archive portable
-
-Pour une installation sans droits root dans `~/.local`, décompresse `motivy-studio-<version>-linux-<arch>.tar.gz`,
-entre dans le dossier et lance `./installer.sh` (`./installer.sh --retirer` pour désinstaller).
-
-Pour fabriquer ces formats : `bash installateur/fabriquer-rpm.sh`, `fabriquer-appimage.sh` ou
-`fabriquer-archive.sh` (même usage que `fabriquer-deb.sh`). Le RPM demande `rpmbuild`, l'AppImage télécharge
-`appimagetool` et demande `desktop-file-utils`.
+La publication se fait en poussant un tag `v<version>` : la CI construit les quatre formats pour `amd64` et `arm64`,
+ajoute `SHA256SUMS` et crée la release. Pour une variante autonome (installation hors ligne), fournis les roues Python 3.12
+de l'architecture cible avec `MOTIVY_WHEELHOUSE` et le dossier des navigateurs du même Playwright avec
+`MOTIVY_CHROMIUM_CACHE`.
 
 ### Depuis le dépôt Git
 
