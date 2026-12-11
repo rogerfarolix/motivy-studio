@@ -19,12 +19,15 @@ import subprocess
 import sys
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 from PIL import Image, ImageDraw, ImageFilter
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import face_edit as fe
+from profil import asset
 
 ROOT = Path(__file__).resolve().parent
 W, H, FPS = 1080, 1920, 30
@@ -490,12 +493,12 @@ def flou_fond(work, base, force, pas=10):
     if out.exists():
         return out
     mw, mh = 288, 512
+    ses, k, prec, cible = new_session('u2netp'), 0, None, None
     dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', str(base), '-vf', f'scale={mw}:{mh}', '-f', 'rawvideo',
                             '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
     masques = work / '_masques.mkv'
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', f'{mw}x{mh}',
                             '-r', str(FPS), '-i', '-', '-c:v', 'ffv1', str(masques)], stdin=subprocess.PIPE)
-    ses, k, prec, cible = new_session('u2netp'), 0, None, None
     while True:
         raw = dec.stdout.read(mw * mh * 3)
         if len(raw) < mw * mh * 3:
@@ -556,7 +559,7 @@ def detoure_personne(work, base, e):
 
 def icone(nom):
     """Icône Lucide (licence ISC) en SVG, téléchargée une fois dans assets/icones."""
-    f = ROOT / 'assets' / 'icones' / f'{nom}.svg'
+    f = asset('icones', f'{nom}.svg')
     if not f.exists():
         f.parent.mkdir(parents=True, exist_ok=True)
         import urllib.request
@@ -566,7 +569,7 @@ def icone(nom):
 
 def logo(nom):
     """Logo d'outil (Simple Icons, CC0) en SVG monochrome, téléchargé une fois dans assets/logos."""
-    f = ROOT / 'assets' / 'logos' / f'{nom}.svg'
+    f = asset('logos', f'{nom}.svg')
     if not f.exists():
         f.parent.mkdir(parents=True, exist_ok=True)
         import urllib.request
@@ -576,7 +579,7 @@ def logo(nom):
 
 def emoji_png(code):
     """Emoji Noto (Google, licence Apache 2.0) en PNG 512, téléchargé une fois dans assets/emojis."""
-    f = ROOT / 'assets' / 'emojis' / f'{code}.png'
+    f = asset('emojis', f'{code}.png')
     if not f.exists():
         f.parent.mkdir(parents=True, exist_ok=True)
         import urllib.request
@@ -590,7 +593,7 @@ def icone3d(nom):
     import urllib.parse
     import urllib.request
     n = nom.strip().lower().replace('_', ' ')
-    f = ROOT / 'assets' / 'icones3d' / f"{n.replace(' ', '_')}.png"
+    f = asset('icones3d', f"{n.replace(' ', '_')}.png")
     if not f.exists():
         f.parent.mkdir(parents=True, exist_ok=True)
         dossier = urllib.parse.quote(n[:1].upper() + n[1:])
@@ -619,10 +622,11 @@ def deplier_emojis(evs):
 
 def emoji_anime(code):
     """Emoji animé Noto en Lottie (None s'il n'existe pas en version animée)."""
-    f = ROOT / 'assets' / 'emojis' / f'{code}.json'
+    f = asset('emojis', f'{code}.json')
     if not f.exists():
         import urllib.request
         try:
+            f.parent.mkdir(parents=True, exist_ok=True)
             f.write_bytes(urllib.request.urlopen(f'https://fonts.gstatic.com/s/e/notoemoji/latest/{code}/lottie.json', timeout=30).read())
         except Exception:
             return None
@@ -643,12 +647,14 @@ def main():
     cfg.setdefault('sous_titres_y', prof['sous_titres'].get('y'))
     cfg.setdefault('sons', prof['sons'])
     cfg['face'].setdefault('flou_fond', prof['flou_fond'])
+    leger = False
     try:  # mode léger (machine modeste) : ~/.motivy/config.toml « leger = true »
         import tomllib
         _conf = Path(os.environ.get('MOTIVY_HOME') or Path.home() / '.motivy') / 'config.toml'
-        if _conf.exists() and tomllib.loads(_conf.read_text(encoding='utf-8')).get('leger'):
+        leger = _conf.exists() and tomllib.loads(_conf.read_text(encoding='utf-8')).get('leger', False)
+        if leger:
             cfg['face']['flou_fond'] = 0
-            print('mode léger : pas de flou du décor', flush=True)
+            print('mode léger : pas de flou du décor, placement fixe des sous-titres', flush=True)
     except Exception:
         pass
     work = Path(cfg['travail'])
@@ -796,7 +802,7 @@ def main():
     if ff:
         base = flou_fond(work, base, int(ff))
     cou_y = cfg.get('sous_titres_y')
-    if cfg.get('sous_titres', 'cote') == 'cou' and not cou_y:
+    if cfg.get('sous_titres', 'cote') == 'cou' and not cou_y and not leger:
         cou_y = hauteur_cou(base, rapport=prof['visage']['rapport_tete'])
         print(f'sous-titres au niveau du cou : y = {cou_y} px', flush=True)
     av = _profil.avatar(prof)
@@ -814,7 +820,9 @@ def main():
             if 'y' not in e and 'tete_fixe' not in e:  # haut RÉEL de la tête pendant l'évènement (le créateur bouge)
                 hauts = []
                 for u in e['cut'][::max(1, len(e['cut']) // 6)]:
-                    al = Image.open(Path(__import__('urllib.parse').parse.unquote(u.replace('file:///', '')))).getchannel('A').crop((340, 0, 740, 1920))
+                    chemin = url2pathname(urlsplit(u).path)
+                    with Image.open(chemin) as image:
+                        al = image.getchannel('A').crop((340, 0, 740, 1920))
                     bb = al.point(lambda v: 255 if v > 128 else 0).getbbox()
                     if bb:
                         hauts.append(bb[1])
@@ -889,33 +897,43 @@ def main():
             run(['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex', fc, '-map', '[a]', '-c:a', 'aac', '-b:a', '192k', str(audio)])
         else:
             run(['ffmpeg', '-v', 'error', '-y', '-i', str(vin), '-vn', '-af', voix, '-c:a', 'aac', '-b:a', '192k', str(audio)])
-    ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-i', str(base), '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{W}x{H}',
+    sortie_temp = out.with_suffix('.part.mp4')
+    commande = ['ffmpeg', '-v', 'error', '-y', '-i', str(base), '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{W}x{H}',
                            '-r', str(FPS), '-i', '-', '-i', str(audio), '-filter_complex',
                            '[0:v][1:v]overlay=0:0:format=auto,format=yuv420p[v]',
                            '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-c:a', 'copy',
-                           '-movflags', '+faststart', '-frames:v', str(n), str(out)], stdin=subprocess.PIPE)
+                           '-movflags', '+faststart', '-frames:v', str(n), str(sortie_temp)]
+    ff = subprocess.Popen(commande, stdin=subprocess.PIPE)
     blank = bytes(W * H * 4)
-    with sync_playwright() as p:
-        b = p.chromium.launch()
-        pg = b.new_page(viewport={'width': W, 'height': H})
-        pg.goto(html.resolve().as_uri())
-        pg.wait_for_timeout(1500)
-        prev_key, prev_buf = None, blank
-        for f in range(n):
-            key = pg.evaluate(f'seek({f / FPS})')
-            if key == '':
-                buf = blank
-            elif key == prev_key and not key.startswith('~'):
-                buf = prev_buf
-            else:
-                buf = Image.open(BytesIO(pg.screenshot(omit_background=True))).convert('RGBA').tobytes()
-            prev_key, prev_buf = key, buf
-            ff.stdin.write(buf)
-            if f % 300 == 0:
-                print(f'  image {f}/{n}', flush=True)
-        b.close()
-    ff.stdin.close()
-    ff.wait()
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            pg = b.new_page(viewport={'width': W, 'height': H})
+            pg.goto(html.resolve().as_uri())
+            pg.wait_for_timeout(1500)
+            prev_key, prev_buf = None, blank
+            for f in range(n):
+                key = pg.evaluate(f'seek({f / FPS})')
+                if key == '':
+                    buf = blank
+                elif key == prev_key and not key.startswith('~'):
+                    buf = prev_buf
+                else:
+                    buf = Image.open(BytesIO(pg.screenshot(omit_background=True))).convert('RGBA').tobytes()
+                prev_key, prev_buf = key, buf
+                ff.stdin.write(buf)
+                if f % 300 == 0:
+                    print(f'  image {f}/{n}', flush=True)
+            b.close()
+        ff.stdin.close()
+        if code := ff.wait():
+            raise subprocess.CalledProcessError(code, commande)
+        sortie_temp.replace(out)
+    finally:
+        if ff.poll() is None:
+            ff.kill()
+            ff.wait()
+        sortie_temp.unlink(missing_ok=True)
     print('ok', out, round(total, 1), 's')
 
 

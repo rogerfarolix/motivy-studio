@@ -1,9 +1,15 @@
 # Ton premier montage avec Motivy
 
-Compte un quart d'heure, sans le temps de rendu. Il te faut Windows 10 ou 11, un abonnement Claude (pour Claude Code)
-ou Google (pour Antigravity), et un téléphone sur le même Wi-Fi que ton PC.
+Compte un quart d'heure, sans le temps de rendu. Il te faut Windows 10 ou 11, Zorin OS 18 ou Ubuntu 24.04,
+un accès à Claude Code ou Antigravity et, si tu veux transférer des rushs depuis ton téléphone, une connexion
+au même Wi-Fi que ton PC.
 
 ## 1. Installer
+
+Sous Linux, suis les instructions d’installation par paquet Debian ou depuis Git.
+[Installation sous Linux](../README.md#installation-sous-linux)
+
+Sous Windows, lance ces commandes dans PowerShell.
 
 ```powershell
 git clone https://github.com/rogerfarolix/motivy-studio.git
@@ -15,7 +21,7 @@ L'installateur ajoute ce qui manque (Python, ffmpeg, Node.js), installe Motivy d
 Claude Code et Antigravity et crée le raccourci Motivy sur ton bureau. Sur une petite machine, ajoute `-Leger`.
 
 Si tu installes Claude Code ou Antigravity après Motivy, branche-les ensuite depuis l'écran d'accueil (étape « Ton
-IA ») ou avec `python -m motivy_local.brancher_ia`, lancé depuis le dossier `python`.
+IA »).
 
 ## 2. Ouvrir Motivy et te présenter
 
@@ -25,7 +31,8 @@ Groq). La dernière étape vérifie que ton IA voit bien Motivy et te donne la p
 
 ![Écran d'accueil](images/app_accueil.jpg)
 
-Les clés sont rangées dans le coffre de Windows. Pour revenir sur cet écran, clique sur ton nom en haut à droite.
+Les clés sont rangées dans le coffre du système. Sous Linux, la sauvegarde des clés utilise un service
+Secret Service, comme GNOME Keyring. Pour revenir sur cet écran, clique sur ton nom en haut à droite.
 
 ![Tableau de bord](images/app_tableau.jpg)
 
@@ -61,16 +68,18 @@ description courte. Si la vidéo contient des emojis animés, ajoute à la descr
 
 ## 7. Rester à jour
 
-Quand une nouvelle version sort, Motivy affiche un bandeau au démarrage avec les nouveautés. Clique sur « Mettre à
-jour », attends la fin du script, puis relance Motivy et ton IA. Tes profils et tes vidéos ne bougent pas.
+Quand une nouvelle version sort, Motivy affiche un bandeau au démarrage avec les nouveautés. Sous Windows,
+clique sur « Mettre à jour », attends la fin du script, puis relance Motivy et ton IA. Sous Linux, installe
+le nouveau paquet avec APT ou mets à jour ton dépôt Git selon ton mode d’installation.
+[Mises à jour de Motivy](../README.md#mises-à-jour)
 
 ## Si quelque chose coince
 
 | Problème | Solution |
 |---|---|
 | L'application reste sur « Démarrage moteur… » | Ferme-la et relance-la. Si ça continue, relance l'installateur : il peut tourner plusieurs fois sans risque. |
-| Ton IA ne voit pas les outils `motivy_*` | Lance `python -m motivy_local.brancher_ia`, puis redémarre Claude Code ou Antigravity. |
-| Le téléphone n'ouvre pas le lien | Vérifie que les deux appareils sont sur le même Wi-Fi et que le pare-feu de Windows autorise Python sur le réseau privé. |
+| Ton IA ne voit pas les outils `motivy_*` | Utilise l’étape « Ton IA » de l’écran d’accueil, puis redémarre Claude Code ou Antigravity. |
+| Le téléphone n'ouvre pas le lien | Vérifie que les deux appareils sont sur le même Wi-Fi et que le pare-feu autorise le transfert sur le réseau privé. |
 | Le rendu est très long | Active le mode léger dans l'écran « Mon profil » : le décor n'est plus flouté. |
 | Un mot est coupé ou un raté est resté | Indique le moment à ton IA (« vers 2:10 ») : elle réécoute le passage et corrige. |
 | Autre chose | Ouvre une issue sur GitHub avec ce que tu as fait et le message affiché. |

@@ -15,12 +15,13 @@ from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
+from motivy_local.config import DONNEES_STUDIO
 
 BASE_DIR = Path(__file__).parent
 ASSETS_DIR = BASE_DIR / "assets"
-OUTPUTS_DIR = BASE_DIR / "outputs"
+OUTPUTS_DIR = (DONNEES_STUDIO or BASE_DIR) / "outputs"
 FONTS_DIR = BASE_DIR / "fonts"
-OUTPUTS_DIR.mkdir(exist_ok=True)
+OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
 
 # Tailles officielles par plateforme
 PLATFORM_SIZES = {

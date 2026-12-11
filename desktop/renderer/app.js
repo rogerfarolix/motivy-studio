@@ -1162,7 +1162,13 @@ async function verifierMiseAJour() {
     if (!v.nouvelle || ignoree === v.derniere) return;
     $('maj-titre').textContent = `Motivy ${v.derniere} est disponible (tu as la ${v.version})`;
     const resume = (v.notes || '').split(/\r?\n/).map((l) => l.replace(/^[#*\-\s]+/, '').trim()).filter(Boolean).slice(0, 3).join(' · ');
-    $('maj-notes').textContent = resume;
+    $('maj-lancer').hidden = v.mise_a_jour_integree === false;
+    let instructions = '';
+    if (v.deb) instructions = 'Installe le nouveau paquet .deb pour mettre Motivy à jour.';
+    else if (v.mise_a_jour_integree === false) {
+      instructions = 'Depuis le dépôt, lance git pull --ff-only puis bash installateur/installer.sh.';
+    }
+    $('maj-notes').textContent = [resume, instructions].filter(Boolean).join(' · ');
     $('maj-voir').onclick = (e) => { e.preventDefault(); if (v.url) desktop?.openExternal ? desktop.openExternal(v.url) : window.open(v.url); };
     $('maj').classList.remove('hidden');
   } catch { /* hors ligne : on réessaiera au prochain lancement */ }

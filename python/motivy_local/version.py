@@ -59,16 +59,20 @@ def etat(forcer: bool = False) -> dict:
     v, r = actuelle(), derniere(forcer)
     nouvelle = bool(r.get("version")) and _tuple(r["version"]) > _tuple(v)
     return {"version": v, "derniere": r.get("version", ""), "nouvelle": nouvelle, "notes": r.get("notes", ""),
-            "url": r.get("url", ""), "git": (RACINE / ".git").exists()}
+            "url": r.get("url", ""), "git": (RACINE / ".git").exists(), "deb": _cfg.PAQUET_DEB,
+            "mise_a_jour_integree": sys.platform == "win32"}
 
 
 def lancer_mise_a_jour() -> dict:
     """Ouvre le script de mise à jour dans une fenêtre visible (git pull + dépendances). L'utilisateur relance
     ensuite Motivy."""
+    if _cfg.PAQUET_DEB:
+        raise RuntimeError("Installe le nouveau paquet .deb pour mettre Motivy à jour.")
+    if sys.platform != "win32":
+        raise RuntimeError("Depuis le dépôt, lance git pull --ff-only puis bash installateur/installer.sh.")
     script = RACINE / "installateur" / "mettre_a_jour.ps1"
     if not script.exists():
         raise RuntimeError("Script de mise à jour introuvable.")
-    drapeaux = subprocess.CREATE_NEW_CONSOLE if sys.platform == "win32" else 0
     subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)],
-                     cwd=str(RACINE), creationflags=drapeaux)
+                     cwd=str(RACINE), creationflags=subprocess.CREATE_NEW_CONSOLE)
     return {"lance": True}

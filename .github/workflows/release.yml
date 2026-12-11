@@ -6,9 +6,19 @@ permissions:
   contents: write
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Construire les paquets Linux
+        run: |
+          test "${GITHUB_REF_NAME#v}" = "$(cat VERSION)"
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          bash installateur/fabriquer-deb.sh amd64
+          bash installateur/fabriquer-deb.sh arm64
       - name: Notes de version depuis CHANGELOG.md
         run: |
           V="${GITHUB_REF_NAME#v}"
@@ -17,4 +27,4 @@ jobs:
       - name: Créer la release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --title "Motivy ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+        run: gh release create "$GITHUB_REF_NAME" dist/*.deb --title "Motivy ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag

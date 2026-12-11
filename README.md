@@ -97,6 +97,94 @@ modeste, ajoute `-Leger` : le décor n'est pas flouté et le rendu va beaucoup p
 
 Au premier montage, les modèles de détourage et de transcription se téléchargent (une seule fois).
 
+## Installation sous Linux
+
+### Paquet Debian
+
+Sur Zorin OS 18 ou Ubuntu 24.04, télécharge le fichier `.deb` depuis la
+[page des versions](https://github.com/rogerfarolix/motivy-studio/releases). Choisis `amd64` pour un PC Intel ou
+AMD, ou `arm64` pour une machine ARM 64 bits. Vérifie avec `dpkg --print-architecture`.
+Ouvre le fichier avec le gestionnaire de paquets ou installe-le avec APT depuis le dossier de
+téléchargement en adaptant le nom du fichier.
+
+```bash
+sudo apt install ./motivy-studio_0.2.1-1_amd64.deb
+```
+
+Ouvre **Motivy Studio** dans le menu Applications. Le paquet embarque Electron. Au premier lancement,
+Motivy prépare Python dans le cache utilisateur. Le paquet standard télécharge les dépendances Python
+et Chromium au premier lancement. Si la préparation échoue, consulte
+`${XDG_CACHE_HOME:-$HOME/.cache}/motivy-studio/installation.log` puis relance l’application.
+La variante autonome embarque ces dépendances. Le premier montage
+télécharge ensuite les modèles de transcription et de détourage nécessaires.
+
+Le paquet stocke les nouveaux projets et rendus dans `~/.motivy/studio/`. Les profils et la configuration
+restent dans `~/.motivy/`. Si tu utilises déjà la version lancée depuis Git, ferme-la avant d'ouvrir le
+paquet. Ses projets restent dans le dépôt où tu les as créés.
+
+Pour mettre à jour Motivy, installe le nouveau fichier `.deb` avec APT. Pour retirer l'application,
+utilise `sudo apt remove motivy-studio`. Les fichiers utilisateur restent sur le disque.
+
+Pour fabriquer les paquets depuis le dépôt, installe Git, Node.js avec npm, FFmpeg, curl, unzip, binutils
+et dpkg-dev, puis lance les commandes suivantes. Les fichiers sortent dans `dist/`.
+
+```bash
+bash installateur/fabriquer-deb.sh amd64
+bash installateur/fabriquer-deb.sh arm64
+```
+
+Pour fabriquer la variante autonome, fournis les roues Python 3.12 de l’architecture cible avec
+`MOTIVY_WHEELHOUSE` et le dossier des navigateurs du même Playwright avec `MOTIVY_CHROMIUM_CACHE`.
+
+### Depuis le dépôt Git
+
+Depuis une session graphique, installe Node.js 22 ou plus récent avec npm. Sur Zorin OS 18 ou
+Ubuntu 24.04, utilise les commandes suivantes pour installer Python avec `venv`, FFmpeg, Git
+et les bibliothèques graphiques d’Electron. Sur une autre distribution, utilise les paquets
+équivalents et Python 3.11 ou plus récent.
+
+```bash
+sudo apt update
+sudo apt install git ca-certificates python3 python3-venv ffmpeg libgtk-3-0t64 libnss3 libgbm1 libasound2t64
+git clone https://github.com/rogerfarolix/motivy-studio.git
+cd motivy-studio
+bash installateur/installer.sh
+```
+
+L’installateur prépare `python/venv`, installe Chromium pour Playwright et installe Electron dans
+`desktop/node_modules`. Ouvre ensuite **Motivy Studio** dans le menu Applications ou lance
+`npm --prefix desktop start` depuis le dépôt. Passe `--sans-raccourci` à l’installateur si tu souhaites
+utiliser uniquement la commande. Si Playwright signale des bibliothèques système manquantes,
+installe-les avec `python/venv/bin/python -m playwright install-deps chromium`.
+Si Electron signale une erreur de sandbox sur Ubuntu 24.04, utilise le paquet Debian,
+qui installe le binaire de sandbox avec les permissions requises. Ubuntu restreint la
+création d’espaces de noms utilisateur par AppArmor.
+[Notes de version d’Ubuntu 24.04](https://discourse.ubuntu.com/t/ubuntu-24-04-lts-noble-numbat-release-notes/39890)
+
+Pour développer depuis Git dans ce cas, tu peux lancer le dépôt avec l’Electron installé par le
+paquet de la même version.
+
+```bash
+ELECTRON_OVERRIDE_DIST_PATH=/usr/lib/motivy-studio/electron npm --prefix desktop start
+```
+
+Pour vérifier le moteur après l’installation, lance les tests depuis la racine du dépôt.
+
+```bash
+MOTIVY_HOME="$(mktemp -d)" python/venv/bin/python -m unittest discover -s python/tests -v
+```
+
+Pour brancher Claude Code ou Antigravity, exécute cette commande depuis la racine du dépôt.
+
+```bash
+PYTHONPATH=python python/venv/bin/python -m motivy_local.brancher_ia
+```
+
+Whisper télécharge son modèle au premier montage. Pour utiliser un modèle multilingue plus petit
+ou un modèle CTranslate2 déjà téléchargé, lance Motivy avec `MOTIVY_WHISPER_MODEL=base npm --prefix desktop start`
+ou indique le chemin absolu du dossier du modèle à la place de `base`.
+Le mode léger utilise une position fixe par défaut pour les sous-titres et désactive le flou du décor.
+
 ## Premiers pas
 
 1. Ouvre Motivy. L'écran d'accueil te demande ton nom, ton style et le dossier où arrivent les vidéos, puis vérifie
@@ -136,7 +224,8 @@ YouTube passe par son flux RSS officiel. TikTok, Instagram et X passent par yt-d
 publiques. Le radar donne des idées de sujets et n'enregistre pas le contenu des autres créateurs.
 
 Le webhook Discord et la clé API facultative (Groq, Anthropic ou Gemini, pour recevoir des idées) se saisissent dans
-l'application, qui les range dans le coffre de Windows. En ligne de commande :
+l'application, qui les range dans le coffre du système. Sous Linux, un service Secret Service actif
+dans la session graphique (par exemple GNOME Keyring) permet à Motivy d'enregistrer ces clés. En ligne de commande :
 
 ```powershell
 python -c "import keyring,getpass; keyring.set_password('motivy','discord_webhook',getpass.getpass())"
@@ -145,8 +234,8 @@ python -c "import keyring,getpass; keyring.set_password('motivy','discord_webhoo
 ## Mises à jour
 
 Le numéro de version est affiché dans l'application, en bas de la barre latérale. Au démarrage, Motivy regarde si
-une nouvelle version est sortie sur GitHub (au plus une fois toutes les 6 heures) et affiche alors un bandeau avec
-les nouveautés et un bouton « Mettre à jour ». Tu peux aussi lancer la mise à jour à la main :
+une nouvelle version est sortie sur GitHub (au plus une fois toutes les 6 heures) et affiche alors les nouveautés.
+Sous Windows, utilise le bouton « Mettre à jour » ou lance ce script :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File installateur\mettre_a_jour.ps1
@@ -156,7 +245,15 @@ Le script récupère la dernière version et réinstalle seulement les dépendan
 configuration, tes clés et tes vidéos restent en place. Le [journal des versions](CHANGELOG.md) liste les
 changements de chaque version.
 
-## Désinstallation
+Sous Linux, ferme Motivy et mets le dépôt à jour depuis le terminal.
+
+```bash
+git pull --ff-only
+bash installateur/installer.sh
+npm --prefix desktop start
+```
+
+## Désinstallation sous Windows
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File installateur\desinstaller.ps1        # garde profils et configuration
@@ -177,7 +274,10 @@ Tes vidéos ne sont jamais supprimées.
 
 ## Limites connues
 
-- Windows seulement pour l'instant. macOS et Linux viendront plus tard.
+- Sous Linux, tu peux lancer le radar à la demande avec
+  `PYTHONPATH=python python/venv/bin/python -m motivy_local.radar scanner`. La commande `planifier`
+  utilise le planificateur Windows.
+- macOS reste à valider.
 - Motivy est pensé pour la vidéo verticale face caméra (TikTok, Reels, Shorts).
 - Le rendu demande une machine correcte : compte 30 minutes à 1 heure pour 3 minutes de vidéo avec le flou du décor.
   Sur un petit PC, le mode léger est conseillé.
