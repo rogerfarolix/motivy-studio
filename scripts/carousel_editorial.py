@@ -390,4 +390,4 @@ def build(spec_path, out_dir, prefix):
     img.resize((width // 3, SH // 3)).save(out_dir / f'{prefix}_apercu.jpg', quality=90)
     grille(files, c, out_dir / f'{prefix}_grille.jpg')
     shutil.rmtree(work, ignore_errors=True)
-    print('\n'.join(str(f) for f in files + [pdf]))
+    print('\n'.join(str(f) for f in files + [pdf]), file=sys.stderr)

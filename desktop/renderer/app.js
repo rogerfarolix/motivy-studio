@@ -1055,7 +1055,9 @@ async function envoyerFichier(nomProfil, type, role, f) {
 }
 
 // nom = profil existant (envoi immédiat) ou null (profil à créer : on garde les fichiers en attente)
+let seqPolices = 0;
 async function afficherPolices(nom) {
+  const seq = ++seqPolices;  // si l'utilisateur change de profil pendant le chargement, seule la dernière demande compte
   enAttente.polices = {};
   enAttente.logo = null;
   const liste = $('a-polices-liste');
@@ -1063,6 +1065,7 @@ async function afficherPolices(nom) {
   let logoActuel = '';
   if (nom) {
     const r = await api('/api/desktop/config');
+    if (seq !== seqPolices) return;
     const prof = (r.profils_detail || {})[nom] || {};
     actuelles = prof.polices || {};
     logoActuel = prof.logo || '';

@@ -140,7 +140,7 @@ def build(spec_path, out_dir, prefix):
     pages[0].save(pdf, save_all=True, append_images=pages[1:], resolution=150)
     img.resize((width // 4, SH // 4)).save(out_dir / f'{prefix}_apercu.jpg', quality=88)
     shutil.rmtree(work, ignore_errors=True)
-    print('\n'.join(str(f) for f in files + [pdf]))
+    print('\n'.join(str(f) for f in files + [pdf]), file=sys.stderr)
 
 
 if __name__ == '__main__':

@@ -789,7 +789,7 @@ def render_carousel(spec: dict[str, Any], prefix: str | None = None) -> dict[str
         "id": pref,
         "type": "carousel",
         "title": _titre_carrousel(normalized, pref),
-        "theme": normalized.get("theme", "vert"),
+        "theme": normalized.get("theme") or normalized.get("mode", "vert"),
         "slides": slides,
         "pdf_path": str(pdf.resolve()) if pdf.exists() else None,
         "preview_path": str(preview.resolve()) if preview.exists() else None,
