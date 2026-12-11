@@ -241,6 +241,47 @@ class MotivyLocalTests(unittest.TestCase):
                 ge.OUTPUTS_DIR = orig_ge_outputs
 
 
+class VisuelsCarrouselsTests(unittest.TestCase):
+    """Beta Visuels / Carrousels : aucun texte imposé, spec simple échappée, identité tirée de la configuration."""
+
+    def test_aucun_texte_d_un_autre_profil_dans_le_moteur(self):
+        import graphic_engine as ge
+        src = Path(ge.__file__).read_text(encoding="utf-8")
+        for mot in ("Fullstack", "DevOps", "Cybersécurité", "Flutter", "Laravel", "Voir le portfolio"):
+            self.assertNotIn(mot, src)
+
+    def test_sans_portrait_pas_d_avatar_de_remplacement(self):
+        import graphic_engine as ge
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(ge.load_avatar(str(Path(tmp) / "absent.png")) if not (Path.home() / ".motivy" / "avatar" / "photo.png").exists() else None)
+
+    def test_visuel_sans_avatar_ni_tags_ne_plante_pas(self):
+        import graphic_engine as ge
+        for style in ("amber_studio", "editorial_orange", "cyber_dark", "creator_green"):
+            img = ge.build_graphic({"title": "Test", "style_slug": style, "platform": "square_post"})
+            self.assertEqual(img.size, (1080, 1080))
+
+    def test_spec_carrousel_simple_est_echappee(self):
+        spec = workspace._normaliser_spec_carrousel(
+            {"slides": [{"kicker": "A", "title": "<script>x</script>", "text": "a & b"}, {"title": "Fin", "cta": "Suivre"}]})
+        slide = spec["slides"][0]
+        self.assertNotIn("<script>", slide["head"])
+        self.assertIn("&lt;script&gt;", slide["head"])
+        self.assertIn("a &amp; b", slide["body"])
+        self.assertEqual(len(spec["nav"]), 2)
+        self.assertEqual(workspace._titre_carrousel(spec, "x"), "<script>x</script>")
+
+    def test_spec_carrousel_html_avance_inchangee(self):
+        spec = workspace._normaliser_spec_carrousel({"slides": [{"tab": "A", "head": "<b>h</b>", "body": "<i>b</i>"}]})
+        self.assertEqual(spec["slides"][0]["head"], "<b>h</b>")
+        self.assertEqual(spec["slides"][0]["body"], "<i>b</i>")
+
+    def test_outil_mcp_expose_l_identite_et_le_cta(self):
+        schema = next(t for t in motivy_mcp.TOOLS if t["name"] == "motivy_render_visual")["inputSchema"]["properties"]
+        for cle in ("brand_name", "brand_title", "signature", "cta", "tags"):
+            self.assertIn(cle, schema)
+
+
 class ProtectionsTests(unittest.TestCase):
     def test_webhook_discord_refuse_une_autre_adresse(self):
         from motivy_local import config

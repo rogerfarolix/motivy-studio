@@ -8,6 +8,12 @@ L'application te prévient au démarrage quand une nouvelle version est publiée
 
 ## Non publié
 
+### Corrigé (bêta Visuels et Carrousels)
+- Plus de texte imposé dans les visuels : le titre professionnel « Développeur Fullstack & DevOps », les étiquettes et les boutons « Voir le portfolio » / « Discutons de votre projet » ont disparu. Le bouton vient de `cta`, les étiquettes de `tags`.
+- Sans photo détourée, le visuel n'affiche plus de silhouette grise.
+- L'outil MCP des visuels accepte `brand_name`, `brand_title`, `signature`, `cta` et `tags` ; le nom et la signature viennent de la configuration s'ils manquent.
+- Carrousels : la spec simple `{kicker, title, text, cta}` est acceptée et le texte est échappé. Le HTML (`head`, `body`) reste possible. Le titre de l'historique ne contient plus de balises, et le nom et la signature du pied viennent de la configuration.
+
 ### Ajouté
 - Installation de Motivy Studio sous Linux depuis Git ou par paquet Debian pour PC et ARM 64 bits.
 - Paquets Linux supplémentaires : AppImage, RPM (Fedora, openSUSE) et archive portable `.tar.gz`, avec icônes à toutes les tailles, entrée de menu et fiche AppStream.

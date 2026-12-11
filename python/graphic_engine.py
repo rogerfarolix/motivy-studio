@@ -31,7 +31,7 @@ PLATFORM_SIZES = {
     "story_vertical":    (1080, 1920),  # 9:16 Story / Reel / TikTok
 }
 
-DEFAULT_TAGS = ["Architecture web", "Cybersécurité", "Agents IA", "Mobile Flutter"]
+# Aucun contenu imposé : surtitre, tags et bouton d'appel viennent de la demande (ou du profil).
 WHITE = (255, 255, 255)
 SS = 4  # facteur de suréchantillonnage des formes et icônes
 
@@ -381,7 +381,8 @@ def frame_portrait(av: Image.Image) -> Image.Image:
     return av.crop((0, 0, av.width, max_h)) if av.height > max_h else av
 
 
-def load_avatar(path=None) -> Image.Image:
+def load_avatar(path=None) -> Image.Image | None:
+    """Portrait détouré, ou None s'il n'y en a pas (le visuel se passe alors d'avatar)."""
     for c in ([Path(path)] if path else []) + [Path.home() / ".motivy" / "avatar" / "photo.png"]:
         if c.exists():
             try:
@@ -390,11 +391,7 @@ def load_avatar(path=None) -> Image.Image:
                 return frame_portrait(av.crop(bbox) if bbox else av)
             except OSError:
                 pass
-    ph = Image.new("RGBA", (400, 480), (0, 0, 0, 0))
-    d = ImageDraw.Draw(ph)
-    d.ellipse((120, 40, 280, 200), fill=(148, 163, 184, 255))
-    d.ellipse((40, 230, 360, 640), fill=(148, 163, 184, 255))
-    return ph
+    return None
 
 
 def scale_to(av, max_w, max_h):
@@ -554,24 +551,24 @@ def palette(slug, cfg):
 
 STYLES = {
     "amber_studio": dict(avatar="cutout", title_weight="black", title_upper=True, kicker_upper=True,
-                         cta=("Voir le portfolio", "arrow_up_right", "surface")),
+                         cta=("", "arrow_right", "surface")),
     "cyber_dark": dict(avatar="circle", title_weight="bold", kicker_mono=True, tags=True),
     "neon_lime": dict(avatar="cutout", title_weight="black", highlight=True, kicker_upper=True, phone=True,
-                      cta=("Discutons de votre projet", "arrow_right", "accent")),
+                      cta=("", "arrow_right", "accent")),
     "editorial_orange": dict(avatar="bw", title_weight="black", title_upper=True, kicker_upper=True, band=True),
     "creator_green": dict(avatar="sticker", title_weight="bold", top_pill=True, badge=True),
     "clean_light": dict(avatar="cutout", title_weight="black", kicker_upper=True,
-                        cta=("Discutons de votre projet", "arrow_right", "accent")),
+                        cta=("", "arrow_right", "accent")),
     "sunny": dict(avatar="cutout", title_weight="black", kicker_upper=True,
-                  cta=("Discutons de votre projet", "arrow_right", "accent")),
+                  cta=("", "arrow_right", "accent")),
     "creme_ambre": dict(avatar="cutout", title_weight="black", title_upper=True, kicker_upper=True,
-                   cta=("Parlons de votre projet", "arrow_right", "accent")),
+                   cta=("", "arrow_right", "accent")),
     "bordeaux": dict(avatar="sticker", title_weight="black", kicker_upper=True, badge=True,
-                  cta=("Discutons de votre projet", "arrow_right", "surface")),
+                  cta=("", "arrow_right", "surface")),
     "creme_carmin": dict(avatar="cutout", title_weight="black", kicker_upper=True,
-                    cta=("Commencer gratuitement", "arrow_right", "accent")),
+                    cta=("", "arrow_right", "accent")),
     "encre_carmin": dict(avatar="cutout", title_weight="black", kicker_mono=True,
-                        cta=("Commencer gratuitement", "arrow_right", "accent")),
+                        cta=("", "arrow_right", "accent")),
 }
 LIGHT_STYLES = {"clean_light", "sunny", "creme_ambre", "creme_carmin"}
 ROUND_TITLE_STYLES = {"creme_ambre"}
@@ -1033,7 +1030,7 @@ def _frame(W, H, platform):
 
 def _brand(cfg):
     return (cfg.get("brand_name") or "").strip(), \
-           (cfg.get("brand_title") or "Développeur Fullstack & DevOps").strip()
+           (cfg.get("brand_title") or "").strip()
 
 
 @styled
@@ -1057,7 +1054,14 @@ def render_style(slug, cfg, W, H):
 
     # ── Avatar
     raw = load_avatar(cfg.get("avatar_path"))
-    if sty["avatar"] == "circle":
+    if raw is None:
+        # Pas de portrait : on ne dessine rien (pas de silhouette de substitution)
+        av = Image.new("RGBA", (1, 1), (0, 0, 0, 0))
+        ax = fx + fw - int(mx * 0.4) - 1
+        ay = fy + fh - 1
+        if kind == "tall":
+            ax = fx + fw - 1
+    elif sty["avatar"] == "circle":
         d = int(fh * 0.74) if kind == "banner" else int(min(fw * 0.52, fh * 0.38))
         av = circle_avatar(raw, d, ring=pal["accent"], fill=mix(pal["bg"], pal["accent"], .35))
         ax = fx + fw - int(mx * 0.7) - av.width
@@ -1082,7 +1086,7 @@ def render_style(slug, cfg, W, H):
 
     band_h = 0
     if kind == "tall":
-        if sty.get("band"):
+        if sty.get("band") and cfg.get("tags"):
             band_h = int(S * 0.12)
         else:
             bottom_scrim(img, pal["bg"])
@@ -1097,16 +1101,21 @@ def render_style(slug, cfg, W, H):
 
     # Surtitre : version complète, sinon le titre professionnel seul (jamais de doublon avec le titre)
     title_is_name = (cfg.get("title") or name).strip().lower() == name.lower()
-    kicker_opts = [btitle] if title_is_name else [f"{name} · {btitle}", btitle]
+    if name and btitle and not title_is_name:
+        kicker_opts = [f"{name} · {btitle}", btitle]
+    else:
+        kicker_opts = [o for o in (btitle or name,) if o]
 
     parts = []
     if cfg.get("series"):
         # Gabarit classique : la série remplace le surtitre
         num = f" · N°{cfg['series_number']}" if cfg.get("series_number") else ""
         parts.append(dict(type="kicker", options=[f"{cfg['series']}{num}"], upper=True, prio=4))
-    elif sty.get("top_pill"):
+    elif sty.get("top_pill") and name:
         parts.append(dict(type="pill", text=f"Rencontrer {name.split()[0]}", icon="user", icon_left=True,
                           tone="ghost", prio=4))
+    elif not kicker_opts:
+        pass
     elif sty.get("kicker_mono"):
         parts.append(dict(type="kicker", options=[f"// {o}" for o in kicker_opts], weight="mono", prio=4))
     else:
@@ -1116,16 +1125,18 @@ def render_style(slug, cfg, W, H):
                       light=slug in LIGHT_STYLES, prio=0))
     if cfg.get("subtitle"):
         parts.append(dict(type="text", text=cfg["subtitle"], prio=3))
-    if sty.get("badge"):
+    if sty.get("badge") and btitle:
         parts.append(dict(type="pill", text=btitle, tone="surface", prio=5))
-    if sty.get("tags") or (sty.get("band") and kind == "banner"):
-        parts.append(dict(type="tags", tags=cfg.get("tags") or DEFAULT_TAGS, prio=6))
+    if cfg.get("tags") and (sty.get("tags") or (sty.get("band") and kind == "banner")):
+        parts.append(dict(type="tags", tags=cfg["tags"], prio=6))
 
+    # Bouton d'appel : le texte vient de la demande (cfg["cta"]) ; le style ne fournit que la teinte.
     cta = sty.get("cta")
+    tone = cta[2] if cta else "surface"
+    cta_text = (cfg.get("cta") or "").strip()
+    cta = (cta_text, "arrow_right", tone) if cta_text else None
     if role == "cover":
-        cta = ("Glisser", "arrow_right", cta[2] if cta else "surface")
-    elif role == "closing":
-        cta = ("Discutons de votre projet", "arrow_right", cta[2] if cta else "surface")
+        cta = ("Glisser", "arrow_right", tone)
     if cta:
         parts.append(dict(type="cta", text=cta[0], icon=cta[1], tone=cta[2], prio=2))
 
@@ -1144,7 +1155,7 @@ def render_style(slug, cfg, W, H):
     if kind == "tall":
         f = font("mono", S * BASE["tall"]["foot"])
         if band_h:
-            _editorial_band(img, cfg.get("tags") or DEFAULT_TAGS, band_h, mx, S, pal)
+            _editorial_band(img, cfg.get("tags") or [], band_h, mx, S, pal)
             fy_foot = H - band_h - S * 0.045
             draw_footer(img, fx + mx, fy_foot, foot_items, f, pal["fg"], ax + av.width * 0.2)
         elif role != "closing":
@@ -1205,9 +1216,15 @@ def render_content_slide(slug, cfg, W, H):
 
     # En-tête : mini avatar, nom, titre, compteur
     av_d = int(W * 0.085)
-    av = circle_avatar(load_avatar(cfg.get("avatar_path")), av_d, ring=None, fill=mix(pal["bg"], pal["accent"], .35))
-    paste_layer(img, av, m - av.width * 0.05, m)
-    hx, hcy = m + av.width + W * 0.02, m + av.height / 2
+    raw_av = load_avatar(cfg.get("avatar_path"))
+    if raw_av is None:
+        av = Image.new("RGBA", (av_d, av_d), (0, 0, 0, 0))
+        hx = m
+    else:
+        av = circle_avatar(raw_av, av_d, ring=None, fill=mix(pal["bg"], pal["accent"], .35))
+        paste_layer(img, av, m - av.width * 0.05, m)
+        hx = m + av.width + W * 0.02
+    hcy = m + av.height / 2
     f_name, f_role = font("semibold", W * 0.028), font("regular", W * 0.022)
     counter_w = tw(font("mono", W * 0.024), "00 / 00") + W * 0.04
     max_name_w = W - m - counter_w - hx
@@ -1325,10 +1342,10 @@ def render_carousel(cfg: dict) -> dict:
     Produit un PNG par slide et un PDF multipage pour LinkedIn."""
     job_id = cfg.get("job_id", "carousel_" + os.urandom(6).hex())
     slides = cfg.get("slides") or [
-        {"title": cfg.get("title", "Comment sécuriser une application Laravel"), "subtitle": cfg.get("subtitle", "")},
+        {"title": cfg.get("title", ""), "subtitle": cfg.get("subtitle", "")},
         {"title": "1. Principe du moindre privilège", "subtitle": "Isolez vos conteneurs et vos jetons d'API, avec une expiration stricte."},
         {"title": "2. Validation stricte des entrées", "subtitle": "Ne faites jamais confiance aux données envoyées par le client."},
-        {"title": "Besoin d'un audit de votre application ?", "subtitle": "Échangeons sur monsite.com"},
+        {"title": "Une question ?", "subtitle": cfg.get("signature", "")},
     ]
     W, H = PLATFORM_SIZES.get(cfg.get("platform", "portrait_post"), (1080, 1350))
     total = len(slides)

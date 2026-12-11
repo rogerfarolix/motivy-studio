@@ -612,10 +612,17 @@ def render_visual(
     brand_name: str = "",
     brand_title: str = "",
     signature: str = "",
+    cta: str = "",
+    tags: list[str] | None = None,
     qr: bool = False,
     outline: str | None = "marker",
 ) -> dict[str, Any]:
     from graphic_engine import render_graphic
+
+    # Identité : ce qui n'est pas donné vient de la configuration de l'utilisateur (~/.motivy/config.toml)
+    conf = _cfg.lire()
+    brand_name = brand_name or conf.get("nom", "")
+    signature = signature or conf.get("signature", "")
 
     job_id = f"visual_{uuid.uuid4().hex[:10]}"
     cfg: dict[str, Any] = {
@@ -628,8 +635,11 @@ def render_visual(
         "brand_name": brand_name,
         "brand_title": brand_title,
         "signature": signature,
+        "cta": cta,
         "qr": qr,
     }
+    if tags:
+        cfg["tags"] = tags[:4]
     if cards:
         cfg["cards"] = cards[:3]
     if bubbles:
@@ -667,6 +677,38 @@ def render_visual(
     return entry
 
 
+def _titre_carrousel(spec: dict[str, Any], defaut: str) -> str:
+    first = (spec.get("slides") or [{}])[0]
+    txt = first.get("title") or re.sub(r"<[^>]+>", " ", str(first.get("head", "")))
+    return re.sub(r"\s+", " ", txt).strip() or defaut
+
+
+def _normaliser_spec_carrousel(spec: dict[str, Any]) -> dict[str, Any]:
+    """Accepte une spec simple {kicker, title, text, cta, photo} par slide et la convertit en HTML échappé.
+
+    Une slide qui contient déjà `head` ou `body` (HTML du constructeur) reste telle quelle.
+    Les onglets `nav` sont déduits des slides s'ils manquent ; `handle` et `nom` viennent de la configuration.
+    """
+    from html import escape
+
+    conf = _cfg.lire()
+    slides = spec.get("slides") or []
+    for i, s in enumerate(slides):
+        s.setdefault("tab", (s.get("tab") or s.get("kicker") or f"Slide {i + 1}"))
+        if "head" not in s and "body" not in s:
+            kicker = f'<span class="kicker">{escape(str(s["kicker"]))}</span>' if s.get("kicker") else ""
+            title = escape(str(s.get("title", "")))
+            s["head"] = f'{kicker}<div class="title{" md" if i else ""}">{title}</div>'
+            text = escape(str(s.get("text", "")))
+            s["body"] = f'<div class="card" style="top:{740 if i == 0 else 480}px;width:540px"><p>{text}</p></div>' if text else ""
+    spec.setdefault("nav", [s["tab"] for s in slides])
+    if not spec.get("handle"):
+        spec["handle"] = conf.get("signature", "")
+    if not spec.get("nom"):
+        spec["nom"] = conf.get("nom", "")
+    return spec
+
+
 def render_carousel(spec: dict[str, Any], prefix: str | None = None) -> dict[str, Any]:
     import carousel_panorama
 
@@ -675,7 +717,7 @@ def render_carousel(spec: dict[str, Any], prefix: str | None = None) -> dict[str
     spec_dir = CAROUSEL_OUT_DIR / pref
     spec_dir.mkdir(parents=True, exist_ok=True)
 
-    normalized = json.loads(json.dumps(spec))
+    normalized = _normaliser_spec_carrousel(json.loads(json.dumps(spec)))
     for slide in normalized.get("slides") or []:
         photo = slide.get("photo")
         if not photo:
@@ -701,7 +743,7 @@ def render_carousel(spec: dict[str, Any], prefix: str | None = None) -> dict[str
     entry = {
         "id": pref,
         "type": "carousel",
-        "title": (normalized.get("slides") or [{}])[0].get("head", pref),
+        "title": _titre_carrousel(normalized, pref),
         "theme": normalized.get("theme", "vert"),
         "slides": slides,
         "pdf_path": str(pdf.resolve()) if pdf.exists() else None,

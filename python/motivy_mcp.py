@@ -123,6 +123,11 @@ TOOLS: list[dict[str, Any]] = [
                 "avatar_path": {"type": "string", "description": "Nom de fichier dans images/ ou images/detoures/"},
                 "series": {"type": "string"},
                 "series_number": {"type": "integer"},
+                "brand_name": {"type": "string", "description": "Nom affiché (sinon le nom de la configuration)"},
+                "brand_title": {"type": "string", "description": "Titre professionnel du surtitre (vide = aucun)"},
+                "signature": {"type": "string", "description": "Site ou @ en pied de visuel (sinon celle de la configuration)"},
+                "cta": {"type": "string", "description": "Texte du bouton d'appel (vide = pas de bouton)"},
+                "tags": {"type": "array", "items": {"type": "string"}, "description": "Jusqu'à 4 étiquettes (styles cyber_dark, editorial_orange)"},
                 "qr": {"type": "boolean", "default": False},
             },
             "required": ["title"],
@@ -136,7 +141,7 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "spec": {
                     "type": "object",
-                    "description": "Spécification JSON du carrousel : {nav: [...], theme: 'vert|nuit|anthracite|brun|bordeaux|ardoise', handle: 'monsite.com', slides: [{tab, head, body, photo, photo_x, photo_h, cta}]}",
+                    "description": "Spécification du carrousel : {theme: 'vert|nuit|anthracite|brun|bordeaux|ardoise', handle?: 'monsite.com', slides: [{kicker?, title, text?, tab?, photo?, cta?}]}. Texte simple, échappé par le serveur. Exemple : {\"theme\":\"nuit\",\"slides\":[{\"kicker\":\"Astuce\",\"title\":\"Mon titre\",\"text\":\"Une phrase.\",\"cta\":\"Glisse\"}]}. Avancé : head/body en HTML (classes kicker, title, card), nav, photo_x, photo_h. handle et nom viennent de la configuration s'ils manquent.",
                 },
                 "prefix": {"type": "string", "description": "Préfixe de nommage des fichiers générés"},
             },

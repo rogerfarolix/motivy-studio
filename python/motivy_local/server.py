@@ -100,6 +100,8 @@ class RenderVisualPayload(BaseModel):
     brand_name: str = ""
     brand_title: str = ""
     signature: str = ""
+    cta: str = ""
+    tags: list[str] | None = None
     qr: bool = False
     outline: str | None = "marker"
 
