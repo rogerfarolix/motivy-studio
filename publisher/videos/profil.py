@@ -15,6 +15,15 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 RACINES = [Path(os.environ.get('MOTIVY_HOME') or Path.home() / '.motivy') / 'profils', ICI.parents[1] / 'profils']
 
+
+def asset(categorie, nom):
+    fichier = ICI / 'assets' / categorie / nom
+    donnees = os.environ.get('MOTIVY_DATA_DIR')
+    if fichier.exists() or not donnees:
+        return fichier
+    return Path(donnees) / 'assets' / categorie / nom
+
+
 DEFAUT = {
     'nom': '',
     'signature': '',

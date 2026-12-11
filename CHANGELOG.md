@@ -6,6 +6,14 @@ une correction, le deuxième pour une nouveauté, le premier pour un changement 
 
 L'application te prévient au démarrage quand une nouvelle version est publiée, et la met à jour en un clic.
 
+## Non publié
+
+### Ajouté
+- Installation de Motivy Studio sous Linux depuis Git ou par paquet Debian pour PC et ARM 64 bits.
+
+### Corrigé
+- Le bureau charge sa police locale dès l’ouverture, même lorsque Google Fonts est inaccessible.
+
 ## [0.3.0] - 2026-12-10
 
 ### Ajouté

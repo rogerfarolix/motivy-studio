@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
@@ -9,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import workspace
+from . import config, workspace
 
 from . import version as _version
 app = FastAPI(title="Motivy", version=_version.actuelle())
@@ -22,7 +23,9 @@ from fastapi.responses import JSONResponse
 
 API_TOKEN = _secrets.token_urlsafe(32)
 workspace.TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
-workspace.TOKEN_FILE.write_text(API_TOKEN, encoding="utf-8")
+with NamedTemporaryFile(mode="w", encoding="utf-8", dir=workspace.TOKEN_FILE.parent, delete=False) as fichier:
+    fichier.write(API_TOKEN)
+Path(fichier.name).replace(workspace.TOKEN_FILE)
 
 
 @app.middleware("http")
@@ -117,7 +120,7 @@ class ProbePayload(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "motivy-desktop-engine"}
+    return {"ok": True, "service": "motivy-desktop-engine", "deb": config.PAQUET_DEB}
 
 
 @app.get("/api/desktop/overview")

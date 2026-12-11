@@ -13,3 +13,78 @@ jobs:
       - name: Profil d'exemple et contrôleur
         run: |
           python -c "import sys; sys.path.insert(0, 'publisher/videos'); import profil; p = profil.charger('roger'); assert p['sous_titres']['style'] == 'cou'"
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Installer depuis Git
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-venv ffmpeg
+          bash installateur/installer.sh --sans-raccourci
+      - name: Tester le moteur Linux
+        env:
+          MOTIVY_HOME: ${{ runner.temp }}/motivy
+          MOTIVY_TOKEN_FILE: ${{ runner.temp }}/motivy/api_token
+        run: |
+          python/venv/bin/python -m pip check
+          python/venv/bin/python -m unittest discover -s python/tests -v
+      - name: Installer le paquet Debian
+        run: |
+          bash installateur/fabriquer-deb.sh
+          sudo apt-get install -y xvfb xauth ./dist/motivy-studio_*.deb
+      - name: Vérifier Chromium pour les rendus
+        run: |
+          python/venv/bin/python - <<'PY'
+          from playwright.sync_api import sync_playwright
+
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch()
+              page = browser.new_page()
+              page.set_content("<title>Motivy</title>")
+              assert page.title() == "Motivy"
+              browser.close()
+          PY
+      - name: Tester le premier lancement du moteur du paquet
+        env:
+          MOTIVY_HOME: ${{ runner.temp }}/motivy-deb
+          XDG_CACHE_HOME: ${{ runner.temp }}/motivy-cache
+        run: |
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' |
+            motivy-studio --mcp |
+            python3 -c 'import json, sys; assert json.load(sys.stdin)["result"]["serverInfo"]["name"] == "motivy-mcp"'
+      - name: Ouvrir le bureau depuis le paquet
+        env:
+          MOTIVY_HOME: ${{ runner.temp }}/motivy-deb
+          XDG_CACHE_HOME: ${{ runner.temp }}/motivy-cache
+        run: |
+          timeout 60s xvfb-run -a motivy-studio --ozone-platform=x11 --remote-debugging-port=9222 &
+          lanceur=$!
+          trap 'kill "$lanceur" 2>/dev/null || true' EXIT
+          for tentative in {1..30}; do
+            if curl -fs http://127.0.0.1:8765/health | jq -e '.ok and .deb' >/dev/null &&
+               curl -fs http://127.0.0.1:9222/json/list |
+                 jq -e 'any(.[]; .type == "page" and (.url | endswith("/renderer/index.html")))' >/dev/null; then
+              python/venv/bin/python - <<'PY'
+          from playwright.sync_api import sync_playwright
+
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.connect_over_cdp("http://127.0.0.1:9222")
+              page = browser.contexts[0].pages[0]
+              page.locator("#engine-status.ok").wait_for(timeout=15000)
+          PY
+              exit 0
+            fi
+            kill -0 "$lanceur"
+            sleep 1
+          done
+          exit 1

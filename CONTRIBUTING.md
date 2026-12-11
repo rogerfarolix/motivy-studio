@@ -4,7 +4,10 @@ Merci de vouloir améliorer Motivy. Pour une grosse modification, ouvre d'abord 
 
 ## Avant d'envoyer une pull request
 
-- Lance les tests : `cd python && python -m pytest -q tests`.
+- Sous Linux, installe les dépendances depuis le dépôt puis lance
+  `python/venv/bin/python -m unittest discover -s python/tests -v` depuis la racine.
+  [Installation sous Linux](README.md#installation-sous-linux)
+- Sous Windows, avec les dépendances installées, lance `py -m unittest discover -s python/tests -v` depuis la racine.
 - Ajoute une ligne dans la section « Non publié » du [journal des versions](CHANGELOG.md) si le changement se voit
   pour l'utilisateur (crée la section si elle n'existe pas).
 - Ne mets aucune donnée personnelle ni aucune clé dans le code ou les exemples. Les secrets passent par `keyring`.
@@ -27,4 +30,5 @@ Français simple, phrases courtes, tutoiement. Pas d'emojis ni de tirets cadrati
    comparaison en bas du fichier.
 2. Fais un commit, puis lance `python scripts/nouvelle_version.py X.Y.Z`. Le script vérifie les tests, met à jour
    `VERSION` et `desktop/package.json`, crée le tag et pousse.
-3. GitHub crée la release avec les notes du journal. Les applications installées la proposent au démarrage.
+3. GitHub crée la release avec les notes du journal et les paquets Linux `amd64` et `arm64`.
+   Les applications installées la proposent au démarrage.

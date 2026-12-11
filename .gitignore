@@ -44,3 +44,6 @@ publisher/videos/recevoir_qr.png
 # Configuration et données personnelles
 .motivy/
 *.tok
+
+# Paquets Linux
+/dist/

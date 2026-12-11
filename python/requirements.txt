@@ -13,7 +13,7 @@ numpy>=2.0
 opencv-python-headless>=4.10
 rembg[cpu]>=2.0.60     # détourage (flou du décor, mots derrière la tête)
 faster-whisper>=1.1    # transcription locale
-playwright>=1.48       # calque d'animations et captures de sites (puis : python -m playwright install chromium)
+playwright>=1.49       # calque d'animations et captures de sites avec Chromium headless
 qrcode>=7.4            # lien iPhone vers PC
 
 # Radar

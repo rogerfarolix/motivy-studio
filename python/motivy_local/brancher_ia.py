@@ -21,6 +21,8 @@ RACINE = Path(__file__).resolve().parents[2]
 SERVEUR = RACINE / "python" / "motivy_mcp.py"
 SKILL = RACINE / "skills" / "motivy-montage"
 ENTREE = {"command": sys.executable, "args": ["-u", str(SERVEUR)], "env": {"PYTHONIOENCODING": "utf-8"}}
+if lanceur := os.environ.get("MOTIVY_MCP_COMMAND"):
+    ENTREE.update(command=lanceur, args=["--mcp"])
 
 
 def _fusion_json(fichier: Path, essai: bool) -> str:

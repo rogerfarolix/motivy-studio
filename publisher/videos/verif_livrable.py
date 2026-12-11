@@ -26,7 +26,9 @@ env_py = [sys.executable, '-X', 'utf8']
 if lance('controle_regles.py', env_py + [str(ICI / 'controle_regles.py'), str(projet)]).returncode:
     echecs.append('controle_regles.py')
 if '--sans-son' not in sys.argv:
-    vs = lance('verif_son.py', env_py + [str(ICI / 'verif_son.py'), str(projet)])
+    vs = lance('verif_son.py', env_py + [str(ICI / 'verif_son.py'), str(projet), str(video)])
+    if vs.returncode:
+        echecs.append('verif_son.py')
     perte = next((l for l in vs.stdout.splitlines() if l.startswith('MOTS PERDUS :') and not l.endswith(': 0')), None)
     if perte:
         echecs.append(perte + ' (seuil de silence trop haut ? essayer "seuil_db": "auto")')

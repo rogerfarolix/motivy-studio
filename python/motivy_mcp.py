@@ -215,7 +215,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "motivy_download_sfx",
-        "description": "Télécharge un SFX trouvé sur Openverse directement dans la bibliothèque SFX utilisable par sfx() dans scenes.py.",
+        "description": "Télécharge un effet sonore trouvé sur Openverse dans la bibliothèque personnelle de Motivy.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -228,7 +228,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "motivy_generate_sfx",
-        "description": "Génère un SFX réaliste localement avec Earshot (ex: 'soft wooden desk tap', 'subtle airy whoosh') directement dans la bibliothèque SFX utilisable par sfx() dans scenes.py.",
+        "description": "Génère un effet sonore dans la bibliothèque personnelle de Motivy avec le module facultatif Earshot.",
         "inputSchema": {
             "type": "object",
             "properties": {

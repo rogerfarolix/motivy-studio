@@ -10,7 +10,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import wave
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -23,6 +25,28 @@ from motivy_local import server, workspace
 
 
 class MotivyLocalTests(unittest.TestCase):
+    def test_analyse_conserve_toutes_les_phrases_en_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dossier = Path(tmp)
+            with wave.open(str(dossier / "voix.wav"), "wb") as audio:
+                audio.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+                parole = b"\x20\x20" * 4000
+                silence = b"\x00\x00" * 4800
+                audio.writeframes(parole + silence + parole + silence)
+            phrases = [
+                {"de": 0.0, "a": 0.5, "texte": "Bonjour."},
+                {"de": 1.1, "a": 1.6, "texte": "À bientôt."},
+            ]
+            cache = dossier / "phrases.json"
+            cache.write_text(json.dumps(phrases), encoding="utf-8")
+            projet = dossier / "projet.json"
+            projet.write_text(json.dumps({"travail": tmp, "face": {}, "transcription": "local"}), encoding="utf-8")
+            subprocess.run(
+                [sys.executable, "-X", "utf8", str(workspace.motion.MOTEUR / "phrases.py"), str(projet), "-50"],
+                check=True, capture_output=True,
+            )
+            self.assertEqual(json.loads(cache.read_text(encoding="utf-8")), phrases)
+
     def test_mcp_initialize_and_list_tools(self):
         init_resp = motivy_mcp.handle_message({
             "jsonrpc": "2.0", "id": 1, "method": "initialize",
@@ -48,23 +72,49 @@ class MotivyLocalTests(unittest.TestCase):
         self.assertEqual(rules["profil"]["sous_titres"]["style"], "cou")
         self.assertIn("Guide de montage", rules["guide_profil"])
         self.assertTrue(rules["video_rules"])
-        sfx = workspace.list_local_sfx()
-        self.assertGreater(len(sfx), 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            user_dir = Path(tmp) / "user"
+            legacy_dir = Path(tmp) / "legacy"
+            legacy_dir.mkdir()
+            (legacy_dir / "ancien.wav").touch()
+            with patch.multiple(workspace, SFX_USER_DIR=user_dir, SFX_LEGACY_DIR=legacy_dir):
+                sfx = {item["name"]: item for item in workspace.list_local_sfx()}
+                self.assertIn("click_01.wav", sfx)
+                self.assertEqual(Path(sfx["ancien.wav"]["path"]), legacy_dir / "ancien.wav")
+                self.assertGreater(sfx["click_01.wav"]["size"], 0)
 
     def test_earshot_generate_and_measure_sfx(self):
         with tempfile.TemporaryDirectory() as tmp:
-            orig_sfx = workspace.SFX_BUNDLED_DIR
-            try:
-                workspace.SFX_BUNDLED_DIR = Path(tmp)
-                gen = workspace.generate_earshot_sfx("soft wooden desk tap", filename="test-tap.wav")
+            dest = Path(tmp) / "test-tap.wav"
+            description = "soft wooden desk tap"
+
+            def fake_earshot(cmd, **kwargs):
+                if cmd[3] == "make":
+                    self.assertEqual(cmd[4:], [description, "-o", str(dest), "--json"])
+                    dest.write_bytes((workspace.SFX_BUNDLED_DIR / "click_01.wav").read_bytes())
+                    return subprocess.CompletedProcess(cmd, 0, stdout='{"sound":"tap"}')
+                self.assertEqual(cmd[3:], ["measure", str(dest), "--json"])
+                return subprocess.CompletedProcess(cmd, 0, stdout='{"duration":0.3}')
+
+            with (
+                patch.object(workspace, "SFX_USER_DIR", Path(tmp)),
+                patch.object(workspace.importlib.util, "find_spec", return_value=object()),
+                patch.object(workspace.subprocess, "run", side_effect=fake_earshot) as run,
+            ):
+                gen = workspace.generate_earshot_sfx(description, filename=dest.name)
                 self.assertEqual(gen["name"], "test-tap.wav")
-                self.assertTrue(Path(gen["path"]).exists())
-                listed = workspace.list_local_sfx()
-                self.assertEqual([x["name"] for x in listed], ["test-tap.wav"])
+                self.assertEqual(gen["sound"], "tap")
+                self.assertIn(gen["path"], {item["path"] for item in workspace.list_local_sfx()})
                 measured = workspace.inspect_audio_earshot(gen["path"])
-                self.assertIn("measurements", measured)
-            finally:
-                workspace.SFX_BUNDLED_DIR = orig_sfx
+                self.assertEqual(measured["measurements"], {"duration": 0.3})
+                self.assertEqual(run.call_count, 2)
+
+    def test_earshot_facultatif(self):
+        with patch.object(workspace.importlib.util, "find_spec", return_value=None):
+            with self.assertRaisesRegex(RuntimeError, "Earshot est requis"):
+                workspace.generate_earshot_sfx("wooden tap")
+            with self.assertRaisesRegex(RuntimeError, "Earshot est requis"):
+                workspace.inspect_audio_earshot(str(workspace.SFX_BUNDLED_DIR / "click_01.wav"))
 
     def test_motion_branche_le_moteur_valide(self):
         import subprocess

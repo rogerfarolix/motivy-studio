@@ -11,7 +11,6 @@ import sys
 from pathlib import Path
 
 from PIL import Image
-from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS = ROOT / 'python' / 'fonts'
@@ -75,6 +74,8 @@ body { width: WIDTHpx; height: 1350px; overflow: hidden; font-family: Jakarta, s
 
 
 def build(spec_path, out_dir, prefix):
+    from playwright.sync_api import sync_playwright
+
     spec_path = Path(spec_path).resolve()
     spec = json.loads(spec_path.read_text(encoding='utf-8'))
     slides = spec['slides']

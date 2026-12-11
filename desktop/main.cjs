@@ -3,6 +3,7 @@ const { spawn } = require('child_process');
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
 // ── Thème clair par défaut (basculable clair / sombre depuis l'UI) ─────────
 nativeTheme.themeSource = 'light';
@@ -11,8 +12,11 @@ const API_HOST = '127.0.0.1';
 const API_PORT = 8765;
 const ROOT_DIR = path.resolve(__dirname, '..');
 const PYTHON_DIR = path.join(ROOT_DIR, 'python');
+const paquetDeb = process.env.MOTIVY_DEB === '1';
+if (paquetDeb) app.setName('Motivy Studio');
 
 let apiProcess = null;
+let preparateur = null;
 let mainWindow = null;
 
 const gotLock = app.requestSingleInstanceLock();
@@ -31,33 +35,87 @@ if (!gotLock) {
 function checkHealth() {
   return new Promise((resolve) => {
     const req = http.get(`http://${API_HOST}:${API_PORT}/health`, { timeout: 1000 }, (res) => {
-      res.resume();
-      resolve(res.statusCode === 200);
+      res.setEncoding('utf8');
+      let body = '';
+      res.on('data', (chunk) => {
+        body += chunk;
+        if (body.length > 1024) {
+          resolve('occupied');
+          req.destroy();
+        }
+      });
+      res.on('error', () => resolve('occupied'));
+      res.on('end', () => {
+        try {
+          const etat = JSON.parse(body);
+          const disponible = res.statusCode === 200 && etat.service === 'motivy-desktop-engine'
+            && Boolean(etat.deb) === paquetDeb;
+          resolve(disponible ? 'ready' : 'occupied');
+        } catch {
+          resolve('occupied');
+        }
+      });
     });
-    req.on('error', () => resolve(false));
+    req.on('error', (error) => resolve(error.code === 'ECONNREFUSED' ? 'unavailable' : 'occupied'));
     req.on('timeout', () => {
+      resolve('occupied');
       req.destroy();
-      resolve(false);
+    });
+  });
+}
+
+function preparerPython() {
+  return new Promise((resolve, reject) => {
+    preparateur = spawn('/usr/bin/python3', [path.join(PYTHON_DIR, 'preparer_linux.py')], {
+      detached: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let sortie = '';
+    let erreur = '';
+    preparateur.stdout.setEncoding('utf8').on('data', (chunk) => { sortie += chunk; });
+    preparateur.stderr.setEncoding('utf8').on('data', (chunk) => { erreur += chunk; });
+    preparateur.on('error', reject);
+    preparateur.on('close', (code) => {
+      preparateur = null;
+      if (code === 0 && sortie.trim()) resolve(sortie.trim());
+      else reject(new Error(erreur.trim() || 'La préparation du moteur a été interrompue.'));
     });
   });
 }
 
 async function ensurePythonBackend() {
-  if (await checkHealth()) return;
+  const etat = await checkHealth();
+  if (etat === 'ready') return;
+  if (etat === 'occupied') {
+    throw new Error(`Le port ${API_PORT} est déjà utilisé. Ferme l’autre instance de Motivy ou le service qui l’utilise, puis réessaie.`);
+  }
 
-  apiProcess = spawn(process.env.MOTIVY_PYTHON || 'py', ['-m', 'uvicorn', 'motivy_local.server:app', '--host', API_HOST, '--port', String(API_PORT)], {
+  const windows = process.platform === 'win32';
+  const venv = path.join(PYTHON_DIR, 'venv', 'bin', 'python');
+  const systemPython = windows ? 'py' : 'python3';
+  const defaultPython = !windows && fs.existsSync(venv) ? venv : systemPython;
+  const python = process.env.MOTIVY_PYTHON || (paquetDeb ? await preparerPython() : defaultPython);
+  const args = ['-m', 'uvicorn', 'motivy_local.server:app', '--host', API_HOST, '--port', String(API_PORT), '--no-access-log'];
+  apiProcess = spawn(python, args, {
     cwd: PYTHON_DIR,
-    stdio: 'ignore',
+    stdio: windows ? 'ignore' : ['ignore', 'inherit', 'inherit'],
     windowsHide: true,
+  });
+  let startupError;
+  apiProcess.on('error', (error) => { startupError = error; });
+  apiProcess.once('exit', (code, signal) => {
+    startupError = new Error(`Python s’est arrêté (${signal || code}).`);
   });
 
   for (let i = 0; i < 40; i++) {
-    if (await checkHealth()) return;
+    if (await checkHealth() === 'ready') return;
+    if (startupError) throw startupError;
     await new Promise((r) => setTimeout(r, 250));
   }
+  throw new Error('Le moteur local ne répond pas sur le port 8765.');
 }
 
-function createWindow() {
+function createWindow(page = 'index.html') {
   mainWindow = new BrowserWindow({
     width: 1320,
     height: 860,
@@ -81,7 +139,7 @@ function createWindow() {
     mainWindow.focus();
   });
 
-  mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  mainWindow.loadFile(path.join(__dirname, 'renderer', page));
   // La fenêtre reste sur l'interface locale : aucune navigation ni nouvelle fenêtre vers une autre page.
   mainWindow.webContents.on('will-navigate', (ev) => ev.preventDefault());
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -89,7 +147,8 @@ function createWindow() {
 
 ipcMain.handle('motivy:api-token', async () => {
   try {
-    return fs.readFileSync(path.join(require('os').homedir(), '.motivy', 'api_token'), 'utf8').trim();
+    const tokenFile = process.env.MOTIVY_TOKEN_FILE || path.join(os.homedir(), '.motivy', 'api_token');
+    return fs.readFileSync(path.resolve(PYTHON_DIR, tokenFile), 'utf8').trim();
   } catch {
     return '';
   }
@@ -173,15 +232,31 @@ ipcMain.handle('motivy:set-theme', async (_ev, theme) => {
   return mode;
 });
 
-app.whenReady().then(() => {
-  createWindow();
-  ensurePythonBackend();
+app.whenReady().then(async () => {
+  if (!gotLock) return;
+  if (paquetDeb) createWindow('preparation.html');
+  try {
+    await ensurePythonBackend();
+  } catch (error) {
+    if (mainWindow?.isDestroyed()) return;
+    dialog.showErrorBox('Motivy Studio', `Impossible de démarrer le moteur local.\n${error.message}`);
+    app.quit();
+    return;
+  }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    await mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  } else if (!paquetDeb) createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
 
 app.on('before-quit', () => {
+  if (preparateur?.pid && preparateur.exitCode === null && preparateur.signalCode === null) {
+    try { process.kill(-preparateur.pid, 'SIGTERM'); } catch (error) {
+      if (error.code !== 'ESRCH') console.error(error);
+    }
+  }
   if (apiProcess && !apiProcess.killed) {
     apiProcess.kill();
   }
