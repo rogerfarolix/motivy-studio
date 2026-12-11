@@ -11,8 +11,8 @@
     <p>Un serveur MCP intégré permet de la piloter depuis Claude Code, Antigravity ou Grok Build.</p>
   </description>
   <launchable type="desktop-id">motivy-studio.desktop</launchable>
-  <url type="homepage">https://github.com/rogerfarolix/motivy-studio</url>
-  <url type="bugtracker">https://github.com/rogerfarolix/motivy-studio/issues</url>
+  <url type="homepage">https://github.com/thekiller-dev/motivy-studio</url>
+  <url type="bugtracker">https://github.com/thekiller-dev/motivy-studio/issues</url>
   <provides><binary>motivy-studio</binary></provides>
   <categories>
     <category>AudioVideo</category>

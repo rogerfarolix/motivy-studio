@@ -31,7 +31,7 @@ Section: video
 Priority: optional
 Installed-Size: $(du -sk "$paquet/usr" | cut -f1)
 Depends: $python_dependance, python3-venv, ffmpeg, ca-certificates, libasound2t64 | libasound2, libcups2t64 | libcups2, libglib2.0-0t64 | libglib2.0-0, libgtk-3-0t64 | libgtk-3-0, libatk1.0-0t64 | libatk1.0-0, libatk-bridge2.0-0t64 | libatk-bridge2.0-0, libatspi2.0-0t64 | libatspi2.0-0, libnss3, libnspr4, libgbm1, libdrm2, libdbus-1-3, libxkbcommon0, libxcomposite1, libxdamage1, libxfixes3, libxrandr2, libxext6, libx11-6, libxcb1, libudev1, libpango-1.0-0, libcairo2, libfontconfig1, libgomp1, fonts-liberation
-Homepage: https://github.com/rogerfarolix/motivy-studio
+Homepage: https://github.com/thekiller-dev/motivy-studio
 Description: montage vidéo et création de visuels sur le poste de travail
  Application graphique de montage vertical, de génération de visuels
  et de carrousels, avec transcription locale et serveur MCP.
