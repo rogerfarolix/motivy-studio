@@ -1,0 +1,47 @@
+{
+  "id": "affiche-annonce",
+  "nom": "Affiche d'annonce",
+  "type": "visuel",
+  "auteur": "Motivy",
+  "description": "Une photo plein cadre, un grand titre en bas et tes contacts. Pour annoncer un service ou une offre.",
+  "champs": [
+    {
+      "cle": "image",
+      "label": "Photo de fond",
+      "defaut": "",
+      "type": "image"
+    },
+    {
+      "cle": "accroche",
+      "label": "Accroche",
+      "defaut": "Nous faisons le lien entre"
+    },
+    {
+      "cle": "titre",
+      "label": "Titre",
+      "defaut": "Ton projet & sa *croissance*"
+    },
+    {
+      "cle": "contact1",
+      "label": "Contact 1",
+      "defaut": "monsite.com"
+    },
+    {
+      "cle": "contact2",
+      "label": "Contact 2",
+      "defaut": "bonjour@monsite.com"
+    }
+  ],
+  "spec": {
+    "layout": "affiche",
+    "platform": "portrait_post",
+    "style_slug": "editorial",
+    "title": "{{titre}}",
+    "subtitle": "{{accroche}}",
+    "image": "{{image}}",
+    "contacts": [
+      "{{contact1}}",
+      "{{contact2}}"
+    ]
+  }
+}

@@ -114,15 +114,24 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "title": {"type": "string", "description": "Titre (accepte **gras**, ==surligné==, __accent__)"},
                 "subtitle": {"type": "string", "default": ""},
-                "style_slug": {"type": "string", "default": "amber_studio"},
+                "style_slug": {"type": "string", "default": "editorial", "description": "editorial (clair) ou editorial_sombre : polices et couleurs du profil ; ou un style classique (amber_studio, ...)"},
                 "platform": {"type": "string", "enum": ["portrait_post", "square_post", "story_vertical"], "default": "portrait_post"},
-                "layout": {"type": "string", "enum": ["classic", "hook", "features", "split", "editorial"], "default": "classic"},
+                "layout": {"type": "string", "enum": ["classic", "hook", "features", "split", "editorial", "trio", "affiche", "etiquettes"], "default": "classic", "description": "trio : cards au format \"SIGLE|légende\" ; affiche : photo en fond + titre bas + contacts ; etiquettes : titre centré (*mot* en boîte) + objet + bulles"},
                 "cards": {"type": "array", "items": {"type": "string"}},
                 "bubbles": {"type": "array", "items": {"type": "string"}},
                 "accent_color": {"type": "string"},
                 "avatar_path": {"type": "string", "description": "Nom de fichier dans images/ ou images/detoures/"},
                 "series": {"type": "string"},
                 "series_number": {"type": "integer"},
+                "brand_name": {"type": "string", "description": "Nom affiché (sinon le nom de la configuration)"},
+                "brand_title": {"type": "string", "description": "Titre professionnel du surtitre (vide = aucun)"},
+                "signature": {"type": "string", "description": "Site ou @ en pied de visuel (sinon celle de la configuration)"},
+                "cta": {"type": "string", "description": "Texte du bouton d'appel (vide = pas de bouton)"},
+                "tags": {"type": "array", "items": {"type": "string"}, "description": "Jusqu'à 4 étiquettes (styles cyber_dark, editorial_orange)"},
+                "objet3d": {"type": "string", "description": "Objet 3D (icône Fluent Emoji 3D, nom anglais) : light bulb, rocket, laptop, brain, puzzle piece, trophy, shield, globe showing europe-africa..."},
+                "image": {"type": "string", "description": "Chemin d'une photo en fond (gabarit affiche)"},
+                "contacts": {"type": "array", "items": {"type": "string"}, "description": "Site, e-mail, réseaux (gabarit affiche)"},
+                "etiquettes": {"type": "array", "items": {"type": "string"}, "description": "Bulles autour de l'objet (gabarit etiquettes)"},
                 "qr": {"type": "boolean", "default": False},
             },
             "required": ["title"],
@@ -136,7 +145,7 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "spec": {
                     "type": "object",
-                    "description": "Spécification JSON du carrousel : {nav: [...], theme: 'vert|nuit|anthracite|brun|bordeaux|ardoise', handle: 'monsite.com', slides: [{tab, head, body, photo, photo_x, photo_h, cta}]}",
+                    "description": "Spécification du carrousel : {mode?: 'clair|sombre', profil?: nom du profil (sinon celui de la configuration : polices et couleurs), slides: [{type?: 'cover|step|stat|quote|cta', kicker?, title, text?, items?: [{icon?, label, text?}] (3 max), chips?: [..] (cover), stat?: {value, unit?, label}, cta?, photo?}]}. Design éditorial : dans title, *mot* passe en serif italique de la couleur principale. Icônes : check bolt shield chart spark layers code globe mic film lock clock user star arrow. Exemple : {\"mode\":\"sombre\",\"slides\":[{\"type\":\"cover\",\"kicker\":\"Astuce\",\"title\":\"Mon *titre*\",\"text\":\"Une phrase.\"},{\"title\":\"Étape *un*\",\"items\":[\"Point A\",\"Point B\"]},{\"type\":\"cta\",\"title\":\"Parlons-en\",\"cta\":\"Écris-moi\"}]}. Avancé (design classique) : theme, nav, handle, slides avec head/body en HTML. nom et signature viennent de la configuration.",
                 },
                 "prefix": {"type": "string", "description": "Préfixe de nommage des fichiers générés"},
             },
@@ -177,9 +186,45 @@ TOOLS: list[dict[str, Any]] = [
         "description": ("Enregistre un profil créateur après un entretien avec l'utilisateur (ou l'analyse de 2-3 vidéos de référence). "
                         "profil : {nom, signature, couleurs:{principale, accent, fond, sombre, halo}, sous_titres:{style: cou|cote|deux_cotes}, "
                         "regles:{oblique, zoom_max, emojis_max, habillage_max_s, habillage_max_part}, flou_fond, sons}. "
-                        "guide : le guide de plans en Markdown (ce qu'il aime, refuse, rythme, références). Demander confirmation avant d'enregistrer."),
+                        "couleurs_sombre:{principale, fond, texte, surface}, instructions (consignes libres). guide : le guide de plans en Markdown (ce qu'il aime, refuse, rythme, références). "
+                        "Pendant l'entretien, demander AUSSI : les polices (titres, texte, accents, serif, mono : puis motivy_add_font), le logo (motivy_add_logo), les couleurs claires et sombres, et ses consignes de montage. Demander confirmation avant d'enregistrer."),
         "inputSchema": {"type": "object", "properties": {"nom": {"type": "string"}, "profil": {"type": "object"}, "guide": {"type": "string"}},
                         "required": ["nom", "profil"]},
+    },
+    {
+        "name": "motivy_add_font",
+        "description": ("Charge un fichier de police (.ttf, .otf, .woff, .woff2) dans un profil créateur pour un rôle : "
+                        "titre (grands titres), texte (courant et sous-titres), accent, serif (touches éditoriales), mono (chiffres, étiquettes). "
+                        "Elle est ensuite utilisée par les carrousels et par le montage vidéo. Le profil doit exister dans ~/.motivy/profils."),
+        "inputSchema": {"type": "object", "properties": {
+            "profil": {"type": "string", "description": "nom du profil"},
+            "role": {"type": "string", "enum": ["titre", "texte", "accent", "serif", "mono"]},
+            "chemin": {"type": "string", "description": "chemin absolu du fichier de police"}},
+            "required": ["profil", "role", "chemin"]},
+    },
+    {
+        "name": "motivy_list_templates",
+        "description": "Liste les modèles de carrousels et de visuels (fournis et personnels) avec leurs champs à remplir. Les modèles sont des formats réutilisables et partageables en fichier JSON.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "motivy_render_template",
+        "description": "Rend un modèle avec les valeurs des champs (celles non données gardent leur valeur par défaut). Le profil créateur (polices, couleurs, logo) s'applique automatiquement.",
+        "inputSchema": {"type": "object", "properties": {"modele": {"type": "string", "description": "id du modèle"},
+                                                         "valeurs": {"type": "object", "description": "{cle: valeur} des champs"},
+                                                         "prefix": {"type": "string"}}, "required": ["modele"]},
+    },
+    {
+        "name": "motivy_save_template",
+        "description": ("Enregistre un modèle personnel : {id?, nom, description, type: carrousel|visuel, champs: [{cle, label, defaut, type: texte|image|objet3d}], "
+                        "spec: demande de rendu avec des {{cle}} à remplacer}. Pas de HTML ni de chemin de fichier dans la spec. Le fichier ~/.motivy/modeles/<id>.json se partage tel quel."),
+        "inputSchema": {"type": "object", "properties": {"modele": {"type": "object"}}, "required": ["modele"]},
+    },
+    {
+        "name": "motivy_add_logo",
+        "description": "Charge le logo d'un profil créateur (.png, .svg, .jpg, .webp, 5 Mo max). Il remplace la pastille d'initiale dans les carrousels et les visuels.",
+        "inputSchema": {"type": "object", "properties": {"profil": {"type": "string"}, "chemin": {"type": "string", "description": "chemin absolu du fichier"}},
+                        "required": ["profil", "chemin"]},
     },
     {
         "name": "motivy_render_contact_sheet",
@@ -269,6 +314,20 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> Any:
         from motivy_local import profils
         r = profils.enregistrer(args["nom"], args.get("profil") or {}, args.get("guide", ""))
         return {"nom": r["nom"], "dossier": r["dossier"]}
+    if name == "motivy_list_templates":
+        from motivy_local import modeles
+        return modeles.lister()
+    if name == "motivy_render_template":
+        return workspace.render_template(args["modele"], args.get("valeurs"), args.get("prefix"))
+    if name == "motivy_save_template":
+        from motivy_local import modeles
+        return modeles.enregistrer(args["modele"])
+    if name == "motivy_add_logo":
+        from motivy_local import profils
+        return profils.ajouter_logo(args["profil"], source=args["chemin"])
+    if name == "motivy_add_font":
+        from motivy_local import profils
+        return profils.ajouter_police(args["profil"], args["role"], source=args["chemin"])
     if name == "motivy_list_projects":
         return workspace.list_projects()
     if name == "motivy_get_project":

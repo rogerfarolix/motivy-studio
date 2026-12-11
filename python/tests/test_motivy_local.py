@@ -241,6 +241,220 @@ class MotivyLocalTests(unittest.TestCase):
                 ge.OUTPUTS_DIR = orig_ge_outputs
 
 
+class VisuelsCarrouselsTests(unittest.TestCase):
+    """Beta Visuels / Carrousels : aucun texte imposé, spec simple échappée, identité tirée de la configuration."""
+
+    def test_aucun_texte_d_un_autre_profil_dans_le_moteur(self):
+        import graphic_engine as ge
+        src = Path(ge.__file__).read_text(encoding="utf-8")
+        for mot in ("Fullstack", "DevOps", "Cybersécurité", "Flutter", "Laravel", "Voir le portfolio"):
+            self.assertNotIn(mot, src)
+
+    def test_sans_portrait_pas_d_avatar_de_remplacement(self):
+        import graphic_engine as ge
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(ge.load_avatar(str(Path(tmp) / "absent.png")) if not (Path.home() / ".motivy" / "avatar" / "photo.png").exists() else None)
+
+    def test_visuel_sans_avatar_ni_tags_ne_plante_pas(self):
+        import graphic_engine as ge
+        for style in ("amber_studio", "editorial_orange", "cyber_dark", "creator_green"):
+            img = ge.build_graphic({"title": "Test", "style_slug": style, "platform": "square_post"})
+            self.assertEqual(img.size, (1080, 1080))
+
+    def test_spec_carrousel_simple_est_echappee(self):
+        spec = workspace._normaliser_spec_carrousel(
+            {"design": "classique", "slides": [{"kicker": "A", "title": "<script>x</script>", "text": "a & b"}, {"title": "Fin", "cta": "Suivre"}]})
+        slide = spec["slides"][0]
+        self.assertNotIn("<script>", slide["head"])
+        self.assertIn("&lt;script&gt;", slide["head"])
+        self.assertIn("a &amp; b", slide["body"])
+        self.assertEqual(len(spec["nav"]), 2)
+        self.assertEqual(workspace._titre_carrousel(spec, "x"), "<script>x</script>")
+
+    def test_spec_carrousel_html_avance_inchangee(self):
+        spec = workspace._normaliser_spec_carrousel({"slides": [{"tab": "A", "head": "<b>h</b>", "body": "<i>b</i>"}]})
+        self.assertEqual(spec["slides"][0]["head"], "<b>h</b>")
+        self.assertEqual(spec["slides"][0]["body"], "<i>b</i>")
+
+    def test_outil_mcp_expose_l_identite_et_le_cta(self):
+        schema = next(t for t in motivy_mcp.TOOLS if t["name"] == "motivy_render_visual")["inputSchema"]["properties"]
+        for cle in ("brand_name", "brand_title", "signature", "cta", "tags"):
+            self.assertIn(cle, schema)
+
+
+class PolicesProfilTests(unittest.TestCase):
+    def setUp(self):
+        from motivy_local import profils
+        self.profils = profils
+        self.tmp = tempfile.TemporaryDirectory()
+        self.orig = profils.DOSSIER
+        profils.DOSSIER = Path(self.tmp.name)
+        profils.enregistrer("moi", {"nom": "Moi", "couleurs": {"principale": "#006e36"}})
+        self.police = Path(self.tmp.name) / "Test.ttf"
+        self.police.write_bytes(b"\x00\x01\x00\x00" + b"0" * 64)
+
+    def tearDown(self):
+        self.profils.DOSSIER = self.orig
+        self.tmp.cleanup()
+
+    def test_ajouter_police_la_range_et_la_declare(self):
+        r = self.profils.ajouter_police("moi", "titre", source=str(self.police))
+        self.assertEqual(r["polices"], {"titre": "Test.ttf"})
+        self.assertTrue((Path(self.tmp.name) / "moi" / "polices" / "Test.ttf").exists())
+
+    def test_police_refusee_si_role_extension_ou_contenu_invalides(self):
+        with self.assertRaises(ValueError):
+            self.profils.ajouter_police("moi", "gras", source=str(self.police))
+        faux = Path(self.tmp.name) / "x.ttf"
+        faux.write_bytes(b"pas une police")
+        with self.assertRaises(ValueError):
+            self.profils.ajouter_police("moi", "texte", source=str(faux))
+        exe = Path(self.tmp.name) / "x.exe"
+        exe.write_bytes(b"\x00\x01\x00\x00")
+        with self.assertRaises(ValueError):
+            self.profils.ajouter_police("moi", "texte", source=str(exe))
+
+    def test_enregistrer_garde_les_polices(self):
+        self.profils.ajouter_police("moi", "mono", source=str(self.police))
+        self.profils.enregistrer("moi", {"nom": "Moi", "couleurs": {"principale": "#111111"}})
+        p = json.loads((Path(self.tmp.name) / "moi" / "profil.json").read_text(encoding="utf-8"))
+        self.assertEqual(p["polices"], {"mono": "Test.ttf"})
+
+    def test_calque_recoit_les_polices_du_profil(self):
+        self.profils.ajouter_police("moi", "texte", source=str(self.police))
+        self.profils._moteur.RACINES.insert(0, Path(self.tmp.name))
+        try:
+            p = self.profils._moteur.charger("moi")
+            page = self.profils._moteur.injecter_polices("<style>a{}</style>", p)
+        finally:
+            self.profils._moteur.RACINES.pop(0)
+        self.assertIn("font-family:MX", page)
+        self.assertIn("Test.ttf", page)
+
+    def test_carrousel_editorial_est_le_design_par_defaut(self):
+        spec = workspace._normaliser_spec_carrousel({"slides": [{"title": "A *b*"}, {"title": "C"}]})
+        self.assertEqual(spec["design"], "editorial")
+        spec = workspace._normaliser_spec_carrousel({"slides": [{"head": "<b>x</b>"}]})
+        self.assertEqual(spec["design"], "classique")
+
+
+class VisuelsEditoriauxTests(unittest.TestCase):
+    def test_tous_les_gabarits_et_formats(self):
+        import visual_editorial
+        from PIL import Image
+        tailles = {"square_post": (1080, 1080), "portrait_post": (1080, 1350), "story_vertical": (1080, 1920)}
+        with tempfile.TemporaryDirectory() as tmp:
+            cas = [(lay, "square_post", "editorial") for lay in visual_editorial.LAYOUTS]
+            cas += [("classic", plat, "editorial_sombre") for plat in ("portrait_post", "story_vertical")]
+            for lay, plat, style in cas:
+                cfg = {"title": "Un *titre* de test", "subtitle": "Sous-titre", "layout": lay, "platform": plat, "style_slug": style,
+                       "cards": ["A", "B", "C"], "bubbles": ["Question ?", "Réponse."], "tags": ["x"], "cta": "Go", "brand_name": "Moi"}
+                out = visual_editorial.render(cfg, Path(tmp) / f"{lay}-{plat}-{style}.png")
+                self.assertEqual(Image.open(out).size, tailles[plat])
+
+    def test_editorial_est_le_style_par_defaut_et_listé(self):
+        import inspect
+        self.assertEqual(inspect.signature(workspace.render_visual).parameters["style_slug"].default, "editorial")
+        self.assertEqual(workspace.list_assets()["graphic_styles"][:2], ["editorial", "editorial_sombre"])
+
+
+class ModelesTests(unittest.TestCase):
+    def setUp(self):
+        from motivy_local import modeles
+        self.modeles = modeles
+        self.tmp = tempfile.TemporaryDirectory()
+        self.orig = modeles.DOSSIER
+        modeles.DOSSIER = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.modeles.DOSSIER = self.orig
+        self.tmp.cleanup()
+
+    def test_les_modeles_fournis_sont_valides(self):
+        ids = {m["id"] for m in self.modeles.lister()}
+        for attendu in ("positionnement-3d", "raisons-numerotees", "cinq-cles", "trio-acronymes", "affiche-annonce", "cles-etiquettes"):
+            self.assertIn(attendu, ids)
+
+    def test_appliquer_remplace_les_champs_et_garde_les_defauts(self):
+        typ, spec = self.modeles.appliquer("cles-etiquettes", {"titre": "Mon *titre*"})
+        self.assertEqual(typ, "visuel")
+        self.assertEqual(spec["title"], "Mon *titre*")
+        self.assertEqual(spec["etiquettes"][0], "Contenu régulier")
+        typ, spec = self.modeles.appliquer("affiche-annonce")
+        self.assertNotIn("image", spec)
+
+    def test_import_refuse_html_chemin_et_cles_inconnues(self):
+        base = {"nom": "X", "type": "carrousel", "champs": [], "spec": {"slides": [{"title": "ok"}]}}
+        self.assertEqual(self.modeles.importer(json.dumps(base))["id"], "x")
+        for spec in ({"slides": [{"title": "<img src=x onerror=alert(1)>"}]},
+                     {"slides": [{"head": "ok"}]},
+                     {"slides": [{"title": "file:///etc/passwd"}]},
+                     {"slides": [{"title": "../../secret"}]},
+                     {"slides": [{"title": "a"}], "theme": "nuit"}):
+            with self.assertRaises(ValueError):
+                self.modeles.importer(json.dumps({**base, "spec": spec}))
+        with self.assertRaises(ValueError):
+            self.modeles.importer("pas du json")
+
+    def test_exporter_puis_reimporter(self):
+        m = self.modeles.charger("cles-etiquettes")
+        propre = {k: v for k, v in m.items() if k != "origine"}
+        r = self.modeles.importer(json.dumps({**propre, "id": "mon-format", "nom": "Mon format"}))
+        self.assertEqual(r["id"], "mon-format")
+        self.assertTrue((Path(self.tmp.name) / "mon-format.json").exists())
+        self.modeles.supprimer("mon-format")
+        with self.assertRaises(ValueError):
+            self.modeles.supprimer("cles-etiquettes")  # un modèle fourni ne se supprime pas
+
+
+class SansChevauchementTests(unittest.TestCase):
+    """Aucun bloc de texte, carte, bulle ou objet ne doit en recouvrir un autre (mesuré dans le navigateur)."""
+
+    def test_modeles_fournis_sans_chevauchement(self):
+        import graphic_engine as ge
+        import visual_editorial
+        from motivy_local import modeles
+        with tempfile.TemporaryDirectory() as tmp:
+            orig = (workspace.OUTPUTS_DIR, workspace.CAROUSEL_OUT_DIR, ge.OUTPUTS_DIR, workspace.HISTORY_FILE)
+            workspace.OUTPUTS_DIR = ge.OUTPUTS_DIR = Path(tmp)
+            workspace.CAROUSEL_OUT_DIR = Path(tmp) / "c"
+            workspace.HISTORY_FILE = Path(tmp) / "h.json"
+            try:
+                for m in modeles.lister():
+                    if m["type"] == "visuel" and any(c["type"] == "image" for c in m["champs"]):
+                        continue
+                    r = workspace.render_template(m["id"])
+                    if m["type"] == "carrousel":
+                        controle = json.loads((Path(r["file_path"]).parent / f"{m['id']}_controle.json").read_text(encoding="utf-8"))
+                    else:
+                        controle = visual_editorial.DERNIER_CONTROLE
+                    self.assertEqual(controle, [], f"{m['id']} : {controle}")
+            finally:
+                workspace.OUTPUTS_DIR, workspace.CAROUSEL_OUT_DIR, ge.OUTPUTS_DIR, workspace.HISTORY_FILE = orig
+
+
+class LogoTests(unittest.TestCase):
+    def test_logo_valide_refuse_les_faux_fichiers(self):
+        from motivy_local import profils
+        with tempfile.TemporaryDirectory() as tmp:
+            orig, profils.DOSSIER = profils.DOSSIER, Path(tmp)
+            try:
+                profils.enregistrer("moi", {"nom": "Moi"})
+                png = Path(tmp) / "l.png"
+                png.write_bytes(b"\x89PNG" + b"0" * 32)
+                self.assertEqual(profils.ajouter_logo("moi", source=str(png))["logo"], "l.png")
+                faux = Path(tmp) / "f.png"
+                faux.write_bytes(b"texte")
+                with self.assertRaises(ValueError):
+                    profils.ajouter_logo("moi", source=str(faux))
+                svg = Path(tmp) / "l.svg"
+                svg.write_text("<svg xmlns='http://www.w3.org/2000/svg'></svg>")
+                self.assertEqual(profils.ajouter_logo("moi", source=str(svg))["logo"], "l.svg")
+                self.assertEqual([p.name for p in (Path(tmp) / "moi" / "logo").iterdir()], ["l.svg"])
+            finally:
+                profils.DOSSIER = orig
+
+
 class ProtectionsTests(unittest.TestCase):
     def test_webhook_discord_refuse_une_autre_adresse(self):
         from motivy_local import config

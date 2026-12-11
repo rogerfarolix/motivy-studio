@@ -1,0 +1,67 @@
+{
+  "id": "positionnement-3d",
+  "nom": "Positionnement 3D",
+  "type": "carrousel",
+  "auteur": "Motivy",
+  "description": "Carrousel LinkedIn : titres en deux tons, un objet 3D par slide, deux bulles d'explication. Inspiré des carrousels de personal branding.",
+  "champs": [
+    {
+      "cle": "sujet",
+      "label": "Sujet de la slide 1",
+      "defaut": "Position.\n*Puis design.*"
+    },
+    {
+      "cle": "objet",
+      "label": "Objet 3D (nom anglais)",
+      "defaut": "puzzle piece",
+      "type": "objet3d"
+    },
+    {
+      "cle": "cta",
+      "label": "Texte du bouton final",
+      "defaut": "Écris-moi"
+    }
+  ],
+  "spec": {
+    "mode": "clair",
+    "slides": [
+      {
+        "type": "objet",
+        "title": "{{sujet}}",
+        "text": "Une marque forte commence par un positionnement clair.",
+        "objet3d": "{{objet}}",
+        "etiquettes": [
+          "Un positionnement net",
+          "Le bon message"
+        ]
+      },
+      {
+        "type": "objet",
+        "title": "Qui es-*tu* ?",
+        "text": "Définis ton identité professionnelle.",
+        "objet3d": "bust in silhouette",
+        "etiquettes": [
+          "Ton métier",
+          "Ta spécialité"
+        ]
+      },
+      {
+        "type": "objet",
+        "title": "Que fais-*tu* ?",
+        "text": "Explique clairement ton offre.",
+        "objet3d": "light bulb",
+        "etiquettes": [
+          "Ce que tu proposes",
+          "Pour qui"
+        ]
+      },
+      {
+        "type": "cta",
+        "kicker": "Disponible",
+        "title": "Parlons de ton *projet*",
+        "text": "Un message suffit.",
+        "cta": "{{cta}}"
+      }
+    ]
+  }
+}

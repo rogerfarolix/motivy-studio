@@ -43,6 +43,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M2 7v10M22 7v10" stroke-linecap="round"/></svg>
             <span>Carrousels</span>
           <span class="beta">bêta</span></button>
+          <button class="nav-item" data-tab="modeles">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+            <span>Modèles</span>
+          </button>
           <button class="nav-item" data-tab="radar">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             <span>Alertes Radar</span>
@@ -511,6 +515,32 @@
           </section>
 
           <!-- TAB 3 : CARROUSEL -->
+          <section class="panel" id="panel-modeles">
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-head"><div><h2>Modèles</h2><div class="muted">Formats de carrousels et de visuels, réutilisables et partageables</div></div>
+                  <div class="actions" style="margin-top:0"><label class="btn secondary" for="m-import" style="cursor:pointer">Importer</label>
+                    <input type="file" id="m-import" accept=".json,application/json" class="hidden" /></div></div>
+                <div id="m-liste" class="history-strip" style="flex-wrap:wrap"></div>
+                <div id="m-form" class="hidden">
+                  <h3 id="m-nom" style="margin:18px 0 4px"></h3>
+                  <p class="muted petit" id="m-desc"></p>
+                  <div id="m-champs"></div>
+                  <div class="actions">
+                    <button type="button" class="btn primary" id="m-render">Générer</button>
+                    <button type="button" class="btn secondary" id="m-export">Exporter (.json)</button>
+                    <button type="button" class="btn ghost hidden" id="m-suppr">Supprimer</button>
+                  </div>
+                </div>
+                <div class="feedback" id="m-msg"></div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h2>Résultat</h2></div>
+                <div id="m-resultat" class="slides-grid"><span class="muted">Choisis un modèle, remplis les champs, génère.</span></div>
+              </div>
+            </div>
+          </section>
+
           <section class="panel" id="panel-carousel">
             <div class="grid-2">
               <div class="card">
@@ -651,11 +681,27 @@
             <label for="a-profil-choix">Partir de</label>
             <select id="a-profil-choix"></select>
           </div>
-          <div id="a-profil-nouveau" class="grid-3">
-            <div class="field"><label for="a-couleur">Couleur principale</label><input id="a-couleur" type="color" value="#872323" /></div>
-            <div class="field"><label for="a-accent">Couleur sur fond sombre</label><input id="a-accent" type="color" value="#f3a48e" /></div>
-            <div class="field"><label for="a-soustitres">Sous-titres</label>
-              <select id="a-soustitres"><option value="cou">Sous le menton, centrés</option><option value="cote">À côté de la tête</option></select></div>
+          <div id="a-profil-nouveau">
+            <div class="grid-3">
+              <div class="field"><label for="a-couleur">Couleur principale</label><input id="a-couleur" type="color" value="#872323" /></div>
+              <div class="field"><label for="a-accent">Couleur d'accent (sur fond sombre)</label><input id="a-accent" type="color" value="#f3a48e" /></div>
+              <div class="field"><label for="a-soustitres">Sous-titres</label>
+                <select id="a-soustitres"><option value="cou">Sous le menton, centrés</option><option value="cote">À côté de la tête</option></select></div>
+            </div>
+            <div class="grid-3">
+              <div class="field"><label for="a-fond">Fond clair</label><input id="a-fond" type="color" value="#ffffff" /></div>
+              <div class="field"><label for="a-texte">Texte (mode clair)</label><input id="a-texte" type="color" value="#0a0a0a" /></div>
+              <div class="field"><label for="a-fond-sombre">Fond sombre</label><input id="a-fond-sombre" type="color" value="#0a0a0a" /></div>
+            </div>
+            <div class="field"><label for="a-instructions">Tes consignes de montage (ce que tu aimes, ce que tu refuses)</label>
+              <textarea id="a-instructions" rows="3" maxlength="1500" placeholder="Ex : rythme rapide, pas d'effets agressifs, un mot par sous-titre mis en couleur…"></textarea></div>
+          </div>
+          <div id="a-polices">
+            <p class="muted petit" style="margin-top:14px">Tes polices (.ttf, .otf, .woff, .woff2), pour les carrousels, les visuels et le montage. Facultatif.</p>
+            <div id="a-polices-liste" class="grid-2"></div>
+            <div class="field"><label>Logo (.png, .svg, .jpg, .webp)</label>
+              <input type="file" id="a-logo" accept=".png,.svg,.jpg,.jpeg,.webp" /><span class="etat" id="a-logo-etat"></span></div>
+            <span class="muted petit" id="a-polices-msg"></span>
           </div>
           <p class="muted petit">Tu pourras affiner ton style plus tard en discutant avec ton IA : « affine mon profil Motivy ».</p>
         </fieldset>

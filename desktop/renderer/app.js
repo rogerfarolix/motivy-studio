@@ -673,10 +673,15 @@ function escHtml(s) {
 
 function builderToSpec() {
   const slides = state.carouselSlides;
+  const theme = $('c-theme').value;
+  if (theme === 'clair' || theme === 'sombre') {
+    // Design éditorial : polices et couleurs du profil
+    return { mode: theme, slides: slides.map((s, idx) => ({ kicker: s.kicker, title: s.title, text: s.text, cta: s.cta || undefined, type: idx === slides.length - 1 && idx > 0 ? 'cta' : undefined })) };
+  }
   return {
     nav: slides.map((s) => (s.tab || 'SLIDE').toUpperCase()),
     handle: '',
-    theme: $('c-theme').value || 'anthracite',
+    theme: $('c-theme').value || 'clair',
     slides: slides.map((s, idx) => ({
       tab: (s.tab || 'SLIDE').toUpperCase(),
       head: `<span class="kicker">${escHtml(s.kicker)}</span><div class="title ${idx > 0 ? 'md' : ''}">${escHtml(s.title)}</div>`,
@@ -958,7 +963,7 @@ async function boot() {
 
     $('g-style').innerHTML = assets.graphic_styles.map((s) => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('');
     $('g-avatar').innerHTML = ['<option value="">(avatar par défaut)</option>', ...assets.detoures.map((p) => `<option value="${escHtml(p)}">${escHtml(p)}</option>`)].join('');
-    $('c-theme').innerHTML = assets.carousel_themes.map((t) => `<option value="${escHtml(t)}" ${t === 'anthracite' ? 'selected' : ''}>${escHtml(t)}</option>`).join('');
+    $('c-theme').innerHTML = assets.carousel_themes.map((t) => `<option value="${escHtml(t)}" ${t === 'clair' ? 'selected' : ''}>${escHtml(t)}</option>`).join('');
 
     const avStrip = $('g-avatar-strip');
     avStrip.innerHTML = '';
@@ -1023,7 +1028,80 @@ async function ouvrirAccueil(force = false) {
 }
 
 function basculerNouveauProfil() {
-  $('a-profil-nouveau').classList.toggle('hidden', $('a-profil-choix').value !== NOUVEAU_PROFIL);
+  const nom = $('a-profil-choix').value;
+  $('a-profil-nouveau').classList.toggle('hidden', nom !== NOUVEAU_PROFIL);
+  afficherPolices(nom === NOUVEAU_PROFIL ? null : nom);
+}
+
+const ROLES_POLICES = [
+  ['titre', 'Titres'], ['texte', 'Texte courant'], ['accent', 'Accents'], ['serif', 'Touches éditoriales'], ['mono', 'Chiffres et étiquettes'],
+];
+// Fichiers choisis pour un profil qui n'existe pas encore : envoyés après sa création.
+const enAttente = { polices: {}, logo: null };
+
+function lireBase64(f) {
+  return new Promise((ok, ko) => {
+    const rd = new FileReader();
+    rd.onload = () => ok(String(rd.result).split(',')[1] || '');
+    rd.onerror = () => ko(new Error('Lecture impossible'));
+    rd.readAsDataURL(f);
+  });
+}
+
+async function envoyerFichier(nomProfil, type, role, f) {
+  const donnees_base64 = await lireBase64(f);
+  const url = type === 'logo' ? `/api/desktop/profils/${encodeURIComponent(nomProfil)}/logo` : `/api/desktop/profils/${encodeURIComponent(nomProfil)}/polices`;
+  await api(url, { method: 'POST', body: JSON.stringify({ role: role || 'logo', fichier: f.name, donnees_base64 }) });
+}
+
+// nom = profil existant (envoi immédiat) ou null (profil à créer : on garde les fichiers en attente)
+let seqPolices = 0;
+async function afficherPolices(nom) {
+  const seq = ++seqPolices;  // si l'utilisateur change de profil pendant le chargement, seule la dernière demande compte
+  enAttente.polices = {};
+  enAttente.logo = null;
+  const liste = $('a-polices-liste');
+  let actuelles = {};
+  let logoActuel = '';
+  if (nom) {
+    const r = await api('/api/desktop/config');
+    if (seq !== seqPolices) return;
+    const prof = (r.profils_detail || {})[nom] || {};
+    actuelles = prof.polices || {};
+    logoActuel = prof.logo || '';
+  }
+  liste.innerHTML = ROLES_POLICES.map(([role, label]) => `
+    <div class="field"><label>${escHtml(label)}</label>
+      <input type="file" data-role="${role}" accept=".ttf,.otf,.woff,.woff2" />
+      <span class="etat">${actuelles[role] ? escHtml(actuelles[role]) : 'Par défaut'}</span></div>`).join('');
+  $('a-logo').value = '';
+  $('a-logo-etat').textContent = logoActuel || 'Aucun';
+  const msg = $('a-polices-msg');
+  liste.querySelectorAll('input[type=file]').forEach((inp) => {
+    inp.addEventListener('change', async () => {
+      const f = inp.files[0];
+      if (!f) return;
+      try {
+        if (nom) await envoyerFichier(nom, 'police', inp.dataset.role, f);
+        else enAttente.polices[inp.dataset.role] = f;
+        inp.parentElement.querySelector('.etat').textContent = nom ? f.name : `${f.name} (envoyée à l'enregistrement)`;
+        msg.textContent = nom ? 'Police chargée.' : '';
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    });
+  });
+  $('a-logo').onchange = async () => {
+    const f = $('a-logo').files[0];
+    if (!f) return;
+    try {
+      if (nom) await envoyerFichier(nom, 'logo', null, f);
+      else enAttente.logo = f;
+      $('a-logo-etat').textContent = nom ? f.name : `${f.name} (envoyé à l'enregistrement)`;
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  };
 }
 
 function majIdentite(c) {
@@ -1048,12 +1126,19 @@ async function enregistrerAccueil(ev) {
           profil: {
             nom,
             signature: $('a-signature').value.trim(),
-            couleurs: { principale: $('a-couleur').value, accent: $('a-accent').value, fond: '#ffffff', sombre: '#0a0a0a', halo: 'rgba(255,255,255,.06)' },
+            couleurs: { principale: $('a-couleur').value, accent: $('a-accent').value, fond: $('a-fond').value, texte: $('a-texte').value, sombre: $('a-fond-sombre').value, halo: 'rgba(255,255,255,.06)' },
+            couleurs_sombre: { principale: $('a-accent').value, fond: $('a-fond-sombre').value, texte: '#f6f4f1', surface: '#14161a' },
+            instructions: $('a-instructions').value.trim(),
             sous_titres: { style: $('a-soustitres').value, y: null },
           },
+          guide: $('a-instructions').value.trim() ? `# Guide de plans : ${nom}\n\n## Mes consignes\n${$('a-instructions').value.trim()}\n` : '',
         }),
       });
       profil = r.nom;
+      for (const [role, f] of Object.entries(enAttente.polices)) await envoyerFichier(profil, 'police', role, f);
+      if (enAttente.logo) await envoyerFichier(profil, 'logo', null, enAttente.logo);
+      enAttente.polices = {};
+      enAttente.logo = null;
     }
     await api('/api/desktop/config', {
       method: 'POST',
@@ -1203,3 +1288,108 @@ $('etoile-plus-tard').addEventListener('click', fermerEtoile);
 $('lien-etoile').addEventListener('click', ouvrirDepot);
 
 boot();
+
+
+// ─── MODÈLES ────────────────────────────────────────────────────────────────
+const modeles = { liste: [], courant: null, dernier: null };
+
+async function chargerModeles() {
+  try {
+    modeles.liste = await api('/api/desktop/modeles');
+  } catch (e) {
+    $('m-msg').textContent = e.message;
+    return;
+  }
+  const box = $('m-liste');
+  box.innerHTML = '';
+  modeles.liste.forEach((m) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn ' + (modeles.courant && modeles.courant.id === m.id ? 'primary' : 'secondary');
+    b.textContent = `${m.type === 'carrousel' ? '▭▭' : '▢'} ${m.nom}`;
+    b.title = m.description;
+    b.onclick = () => choisirModele(m.id);
+    box.appendChild(b);
+  });
+}
+
+function choisirModele(id) {
+  const m = modeles.liste.find((x) => x.id === id);
+  if (!m) return;
+  modeles.courant = m;
+  $('m-form').classList.remove('hidden');
+  $('m-nom').textContent = m.nom;
+  $('m-desc').textContent = `${m.description}${m.auteur ? ` — ${m.auteur}` : ''}`;
+  $('m-champs').innerHTML = m.champs.map((c) => `
+    <div class="field"><label>${escHtml(c.label)}</label>
+      ${c.type === 'image'
+        ? `<input type="text" data-cle="${escHtml(c.cle)}" placeholder="Chemin d'une photo (jpg, png)" />`
+        : `<input type="text" data-cle="${escHtml(c.cle)}" value="${escHtml(c.defaut)}" />`}</div>`).join('');
+  $('m-suppr').classList.toggle('hidden', m.origine !== 'perso');
+  chargerModeles();
+}
+
+$('m-render').addEventListener('click', async () => {
+  const m = modeles.courant;
+  if (!m) return;
+  const valeurs = {};
+  $('m-champs').querySelectorAll('input[data-cle]').forEach((i) => { valeurs[i.dataset.cle] = i.value; });
+  $('m-msg').textContent = 'Génération en cours…';
+  try {
+    const res = await api(`/api/desktop/modeles/${encodeURIComponent(m.id)}/rendu`, { method: 'POST', body: JSON.stringify({ valeurs }) });
+    const fichiers = res.slides || [res.file_path];
+    $('m-resultat').innerHTML = '';
+    fichiers.forEach((f) => {
+      const img = document.createElement('img');
+      img.src = fileUrl(f);
+      img.onclick = () => desktop.openPath(f);
+      $('m-resultat').appendChild(img);
+    });
+    $('m-msg').textContent = res.pdf_path ? `Généré (${fichiers.length} slides). PDF : ${res.pdf_path}` : `Généré : ${res.file_path}`;
+    await loadHistory();
+  } catch (e) {
+    $('m-msg').textContent = e.message;
+  }
+});
+
+$('m-export').addEventListener('click', () => {
+  const m = modeles.courant;
+  if (!m) return;
+  const { origine, ...propre } = m;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(propre, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${m.id}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  $('m-msg').textContent = `Modèle exporté : ${m.id}.json (à envoyer, l'autre personne l'importe ici).`;
+});
+
+$('m-import').addEventListener('change', async () => {
+  const f = $('m-import').files[0];
+  if (!f) return;
+  try {
+    const r = await api('/api/desktop/modeles/importer', { method: 'POST', body: JSON.stringify({ contenu: await f.text() }) });
+    $('m-msg').textContent = `Modèle « ${r.nom} » importé.`;
+    await chargerModeles();
+    choisirModele(r.id);
+  } catch (e) {
+    $('m-msg').textContent = e.message;
+  }
+  $('m-import').value = '';
+});
+
+$('m-suppr').addEventListener('click', async () => {
+  const m = modeles.courant;
+  if (!m || m.origine !== 'perso' || !confirm(`Supprimer le modèle « ${m.nom} » ?`)) return;
+  try {
+    await api(`/api/desktop/modeles/${encodeURIComponent(m.id)}`, { method: 'DELETE' });
+    modeles.courant = null;
+    $('m-form').classList.add('hidden');
+    await chargerModeles();
+  } catch (e) {
+    $('m-msg').textContent = e.message;
+  }
+});
+
+document.querySelector('[data-tab="modeles"]').addEventListener('click', chargerModeles);

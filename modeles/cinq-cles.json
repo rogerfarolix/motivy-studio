@@ -1,0 +1,86 @@
+{
+  "id": "cinq-cles",
+  "nom": "Les 5 clés",
+  "type": "carrousel",
+  "auteur": "Motivy",
+  "description": "Cinq clés, une par slide, en mode sombre : un grand chiffre, un mot fort, une phrase. Idéal pour une série pédagogique.",
+  "champs": [
+    {
+      "cle": "titre",
+      "label": "Titre",
+      "defaut": "5 clés pour *réussir*"
+    },
+    {
+      "cle": "cle1",
+      "label": "Clé 1",
+      "defaut": "Le *désir*"
+    },
+    {
+      "cle": "cle2",
+      "label": "Clé 2",
+      "defaut": "La *détermination*"
+    },
+    {
+      "cle": "cle3",
+      "label": "Clé 3",
+      "defaut": "La *discipline*"
+    },
+    {
+      "cle": "cle4",
+      "label": "Clé 4",
+      "defaut": "Le *dévouement*"
+    },
+    {
+      "cle": "cle5",
+      "label": "Clé 5",
+      "defaut": "L'*énergie*"
+    }
+  ],
+  "spec": {
+    "mode": "sombre",
+    "slides": [
+      {
+        "type": "objet",
+        "title": "{{titre}}",
+        "text": "Glisse pour les découvrir.",
+        "objet3d": "trophy"
+      },
+      {
+        "type": "numero",
+        "title": "{{cle1}}",
+        "text": "Une envie forte d'atteindre ton objectif.",
+        "objet3d": "fire"
+      },
+      {
+        "type": "numero",
+        "title": "{{cle2}}",
+        "text": "Rester engagé malgré les obstacles.",
+        "objet3d": "flexed biceps"
+      },
+      {
+        "type": "numero",
+        "title": "{{cle3}}",
+        "text": "Des efforts constants et concentrés.",
+        "objet3d": "alarm clock"
+      },
+      {
+        "type": "numero",
+        "title": "{{cle4}}",
+        "text": "Un travail régulier, chaque jour.",
+        "objet3d": "hammer and wrench"
+      },
+      {
+        "type": "numero",
+        "title": "{{cle5}}",
+        "text": "Garder l'énergie pour avancer.",
+        "objet3d": "high voltage"
+      },
+      {
+        "type": "cta",
+        "kicker": "Merci",
+        "title": "Merci de *m'avoir lu*",
+        "cta": "Suis-moi"
+      }
+    ]
+  }
+}

@@ -835,6 +835,7 @@ def main():
     data = dict(events=events, caps=caps, caps2=caps2, brand=cfg.get('couleur', '#FF5A1F'), accent=cfg.get('accent', '#f3a48e'),
                 fond=cfg.get('fond'), sombre=cfg.get('sombre'), halo=cfg.get('halo'),
                 style=cfg.get('sous_titres', 'cote'), cou_y=cou_y)
+    page = _profil.injecter_polices(page, prof)  # polices chargées dans le profil (texte, titres, mono)
     html = work / 'overlay.html'
     html.write_text(page.replace('__FONTS__', fe.FONTS).replace('__LOTTIE__', (ROOT / 'assets' / 'lottie.min.js').resolve().as_uri()).replace('__DATA__', json.dumps(data, ensure_ascii=False)), encoding='utf-8')
 

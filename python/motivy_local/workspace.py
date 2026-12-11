@@ -588,19 +588,19 @@ def list_assets() -> dict[str, Any]:
         "detoures": detoures,
         "detoures_dir": str(DETOURES_DIR.resolve()),
         "photos": raw_photos,
-        "graphic_styles": list(STYLES.keys()),
+        "graphic_styles": ["editorial", "editorial_sombre", *STYLES.keys()],
         "graphic_platforms": {k: {"width": v[0], "height": v[1]} for k, v in PLATFORM_SIZES.items()},
         "graphic_layouts": ["classic", "hook", "features", "split", "editorial"],
         "video_palettes": ["orange", "roger", "codebox"],
         "video_looks": ["cinema", "net", "film", "sombre", "lumineux", "naturel"],
-        "carousel_themes": list(carousel_panorama.THEMES.keys()),
+        "carousel_themes": ["clair", "sombre", *carousel_panorama.THEMES.keys()],
     }
 
 
 def render_visual(
     title: str,
     subtitle: str = "",
-    style_slug: str = "amber_studio",
+    style_slug: str = "editorial",
     platform: str = "portrait_post",
     layout: str = "classic",
     cards: list[str] | None = None,
@@ -612,10 +612,21 @@ def render_visual(
     brand_name: str = "",
     brand_title: str = "",
     signature: str = "",
+    cta: str = "",
+    tags: list[str] | None = None,
+    objet3d: str = "",
+    image: str = "",
+    contacts: list[str] | None = None,
+    etiquettes: list[str] | None = None,
     qr: bool = False,
     outline: str | None = "marker",
 ) -> dict[str, Any]:
     from graphic_engine import render_graphic
+
+    # Identité : ce qui n'est pas donné vient de la configuration de l'utilisateur (~/.motivy/config.toml)
+    conf = _cfg.lire()
+    brand_name = brand_name or conf.get("nom", "")
+    signature = signature or conf.get("signature", "")
 
     job_id = f"visual_{uuid.uuid4().hex[:10]}"
     cfg: dict[str, Any] = {
@@ -628,8 +639,21 @@ def render_visual(
         "brand_name": brand_name,
         "brand_title": brand_title,
         "signature": signature,
+        "cta": cta,
         "qr": qr,
     }
+    if tags:
+        cfg["tags"] = tags[:4]
+    if brand_title:
+        cfg["brand_title"] = brand_title
+    if objet3d:
+        cfg["objet3d"] = objet3d
+    if image:
+        cfg["image"] = image
+    if contacts:
+        cfg["contacts"] = contacts[:3]
+    if etiquettes:
+        cfg["etiquettes"] = etiquettes[:3]
     if cards:
         cfg["cards"] = cards[:3]
     if bubbles:
@@ -651,7 +675,15 @@ def render_visual(
     if outline:
         cfg["outline"] = outline
 
-    out_path = render_graphic(cfg)
+    if style_slug in ("editorial", "editorial_sombre"):
+        import visual_editorial
+        cfg["profil"] = conf.get("profil", "")
+        if not cfg.get("avatar_path") and (Path.home() / ".motivy" / "avatar" / "photo.png").exists():
+            cfg["avatar_path"] = str(Path.home() / ".motivy" / "avatar" / "photo.png")
+        OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+        out_path = visual_editorial.render(cfg, OUTPUTS_DIR / f"{job_id}.png")
+    else:
+        out_path = render_graphic(cfg)
     entry = {
         "id": job_id,
         "type": "visual",
@@ -667,6 +699,61 @@ def render_visual(
     return entry
 
 
+def render_template(modele: str, valeurs: dict[str, str] | None = None, prefix: str | None = None) -> dict[str, Any]:
+    """Rend un modèle (carrousel ou visuel) avec les valeurs saisies. Les champs image doivent être des fichiers existants."""
+    from . import modeles
+    m = modeles.charger(modele)
+    for c in m["champs"]:
+        v = (valeurs or {}).get(c["cle"], "")
+        if c["type"] == "image" and v and not Path(v).expanduser().is_file():
+            raise ValueError(f"Image introuvable : {v}")
+    typ, spec = modeles.appliquer(modele, valeurs)
+    if typ == "visuel":
+        return render_visual(**spec)
+    return render_carousel(spec, prefix or modele)
+
+
+def _titre_carrousel(spec: dict[str, Any], defaut: str) -> str:
+    first = (spec.get("slides") or [{}])[0]
+    txt = first.get("title") or re.sub(r"<[^>]+>", " ", str(first.get("head", "")))
+    return re.sub(r"\s+", " ", txt).strip() or defaut
+
+
+def _normaliser_spec_carrousel(spec: dict[str, Any]) -> dict[str, Any]:
+    """Accepte une spec simple {kicker, title, text, cta, photo} par slide et la convertit en HTML échappé.
+
+    Une slide qui contient déjà `head` ou `body` (HTML du constructeur) reste telle quelle.
+    Les onglets `nav` sont déduits des slides s'ils manquent ; `handle` et `nom` viennent de la configuration.
+    """
+    from html import escape
+
+    conf = _cfg.lire()
+    slides = spec.get("slides") or []
+    # Design : « éditorial » (par défaut) pour les slides en texte simple ; « classique » dès qu'une slide fournit du HTML
+    html_fourni = any("head" in s or "body" in s for s in slides)
+    spec.setdefault("design", "classique" if html_fourni else "editorial")
+    if spec["design"] == "editorial":
+        spec.setdefault("profil", conf.get("profil", ""))
+        spec.setdefault("mode", "clair")
+        spec["handle"] = spec.get("handle") or conf.get("signature", "")
+        spec["nom"] = spec.get("nom") or conf.get("nom", "")
+        return spec
+    for i, s in enumerate(slides):
+        s.setdefault("tab", (s.get("tab") or s.get("kicker") or f"Slide {i + 1}"))
+        if "head" not in s and "body" not in s:
+            kicker = f'<span class="kicker">{escape(str(s["kicker"]))}</span>' if s.get("kicker") else ""
+            title = escape(str(s.get("title", "")))
+            s["head"] = f'{kicker}<div class="title{" md" if i else ""}">{title}</div>'
+            text = escape(str(s.get("text", "")))
+            s["body"] = f'<div class="card" style="top:{740 if i == 0 else 480}px;width:540px"><p>{text}</p></div>' if text else ""
+    spec.setdefault("nav", [s["tab"] for s in slides])
+    if not spec.get("handle"):
+        spec["handle"] = conf.get("signature", "")
+    if not spec.get("nom"):
+        spec["nom"] = conf.get("nom", "")
+    return spec
+
+
 def render_carousel(spec: dict[str, Any], prefix: str | None = None) -> dict[str, Any]:
     import carousel_panorama
 
@@ -675,7 +762,7 @@ def render_carousel(spec: dict[str, Any], prefix: str | None = None) -> dict[str
     spec_dir = CAROUSEL_OUT_DIR / pref
     spec_dir.mkdir(parents=True, exist_ok=True)
 
-    normalized = json.loads(json.dumps(spec))
+    normalized = _normaliser_spec_carrousel(json.loads(json.dumps(spec)))
     for slide in normalized.get("slides") or []:
         photo = slide.get("photo")
         if not photo:
@@ -701,8 +788,8 @@ def render_carousel(spec: dict[str, Any], prefix: str | None = None) -> dict[str
     entry = {
         "id": pref,
         "type": "carousel",
-        "title": (normalized.get("slides") or [{}])[0].get("head", pref),
-        "theme": normalized.get("theme", "vert"),
+        "title": _titre_carrousel(normalized, pref),
+        "theme": normalized.get("theme") or normalized.get("mode", "vert"),
         "slides": slides,
         "pdf_path": str(pdf.resolve()) if pdf.exists() else None,
         "preview_path": str(preview.resolve()) if preview.exists() else None,
