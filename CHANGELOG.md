@@ -11,6 +11,7 @@ L'application te prévient au démarrage quand une nouvelle version est publiée
 ### Ajouté
 - Installation de Motivy Studio sous Linux depuis Git ou par paquet Debian pour PC et ARM 64 bits.
 - Paquets Linux supplémentaires : AppImage, RPM (Fedora, openSUSE) et archive portable `.tar.gz`, avec icônes à toutes les tailles, entrée de menu et fiche AppStream.
+- Installation Linux en une commande (`installateur/installer-linux.sh`). Les paquets deb et rpm préparent Python et Chromium pendant l'installation : l'icône ouvre l'application sans rien télécharger.
 - Sous Linux, la fenêtre utilise une icône PNG.
 
 ### Corrigé

@@ -99,6 +99,20 @@ Au premier montage, les modèles de détourage et de transcription se téléchar
 
 ## Installation sous Linux
 
+### Une seule commande
+
+Sous Ubuntu, Debian, Zorin, Linux Mint, Fedora et dérivés, cette commande télécharge la dernière version, vérifie le
+fichier, installe l'application avec toutes ses dépendances (Python, Chromium, FFmpeg) et pose l'icône dans le menu
+Applications :
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/rogerfarolix/motivy-studio/main/installateur/installer-linux.sh | bash
+```
+
+L'installation prend quelques minutes, une seule fois. Ensuite, un clic sur l'icône **Motivy Studio** ouvre
+l'application directement, sans rien retélécharger. Pour retirer l'application : `sudo apt remove motivy-studio` ou
+`sudo dnf remove motivy-studio`.
+
 ### Paquet Debian
 
 Sur Zorin OS 18 ou Ubuntu 24.04, télécharge le fichier `.deb` depuis la
@@ -111,11 +125,12 @@ téléchargement en adaptant le nom du fichier.
 sudo apt install ./motivy-studio_0.4.0-1_amd64.deb
 ```
 
-Ouvre **Motivy Studio** dans le menu Applications. Le paquet embarque Electron. Au premier lancement,
-Motivy prépare Python dans le cache utilisateur. Le paquet standard télécharge les dépendances Python
-et Chromium au premier lancement. Si la préparation échoue, consulte
-`${XDG_CACHE_HOME:-$HOME/.cache}/motivy-studio/installation.log` puis relance l’application.
-La variante autonome embarque ces dépendances. Le premier montage
+Ouvre **Motivy Studio** dans le menu Applications. Le paquet embarque Electron et prépare Python et Chromium
+pendant l'installation (réseau nécessaire à ce moment-là) : le lancement ne télécharge plus rien. Si cette étape
+échoue, relance-la avec `sudo python3 /usr/lib/motivy-studio/python/preparer_linux.py --systeme`. À défaut,
+Motivy prépare le moteur au premier lancement et le journal est dans
+`${XDG_CACHE_HOME:-$HOME/.cache}/motivy-studio/installation.log`.
+La variante autonome embarque ces dépendances et s'installe hors ligne. Le premier montage
 télécharge ensuite les modèles de transcription et de détourage nécessaires.
 
 Le paquet stocke les nouveaux projets et rendus dans `~/.motivy/studio/`. Les profils et la configuration
@@ -145,7 +160,7 @@ chmod +x Motivy_Studio-*.AppImage
 ./Motivy_Studio-*.AppImage
 ```
 
-Elle demande Python 3.12 ou plus récent avec `venv` (`python3-venv` sous Debian et Ubuntu) et FFmpeg, comme le
+Elle prépare son moteur au premier lancement seulement (une fois, réseau nécessaire). Elle demande Python 3.12 ou plus récent avec `venv` (`python3-venv` sous Debian et Ubuntu) et FFmpeg, comme le
 paquet `.deb`. Sous Ubuntu 24.04, installe `libfuse2t64` si l'AppImage refuse de démarrer, ou lance-la avec
 `--appimage-extract-and-run`. Pour l'ajouter au menu Applications avec son icône, utilise
 [AppImageLauncher](https://github.com/TheAssassin/AppImageLauncher) ou Gear Lever. Le bac à sable de Chromium est

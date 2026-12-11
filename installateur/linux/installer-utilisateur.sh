@@ -25,6 +25,11 @@ mkdir -p "$cible/bin"
 sed "s#^racine=.*#racine=\"$cible\"#" "$ici/usr/bin/motivy-studio" \
     | sed 's#^exec "\$racine/electron/electron"#exec "$racine/electron/electron" --no-sandbox#' > "$cible/bin/motivy-studio"
 chmod 755 "$cible/bin/motivy-studio"
+# Dépendances installées maintenant, pas au premier lancement.
+python3 "$cible/python/preparer_linux.py" --systeme || {
+    printf '%s\n' 'La préparation du moteur a échoué (réseau ? python3-venv ?). Corrige puis relance ./installer.sh.' >&2
+    exit 1
+}
 ln -sf "$cible/bin/motivy-studio" "$bin/motivy-studio"
 cp -a "$ici/usr/share/icons" "$ici/usr/share/metainfo" "$donnees/" 2>/dev/null || true
 sed "s#^Exec=.*#Exec=$bin/motivy-studio %U#; /^TryExec=/d" "$ici/usr/share/applications/org.motivy.Studio.desktop" \

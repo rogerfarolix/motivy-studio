@@ -19,6 +19,7 @@ chmod 4755 "$application/electron/chrome-sandbox"
 
 install -D -m 755 "$racine/installateur/deb/motivy-studio" "$paquet/usr/bin/motivy-studio"
 installer_integration "$paquet/usr"
+install -m 755 "$racine/installateur/deb/postinst" "$racine/installateur/deb/postrm" "$paquet/DEBIAN/"
 install -m 644 "$racine/LICENSE" "$racine/NOTICE" "$paquet/usr/share/doc/motivy-studio/"
 
 cat > "$paquet/DEBIAN/control" <<CONTROL

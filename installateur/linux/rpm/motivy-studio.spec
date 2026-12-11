@@ -45,3 +45,16 @@ chmod 4755 %{buildroot}/usr/lib/motivy-studio/electron/chrome-sandbox
 /usr/share/metainfo/org.motivy.Studio.metainfo.xml
 %license /usr/share/licenses/motivy-studio/LICENSE
 %license /usr/share/licenses/motivy-studio/NOTICE
+
+%post
+# Prépare Python et Chromium pendant l'installation : l'icône ouvre ensuite l'application sans rien télécharger.
+/usr/bin/python3 /usr/lib/motivy-studio/python/preparer_linux.py --systeme || {
+    echo "Motivy Studio : le moteur n'a pas pu être préparé (réseau ?). Il sera préparé au premier lancement." >&2
+}
+/usr/bin/update-desktop-database -q /usr/share/applications 2>/dev/null || :
+/usr/bin/gtk-update-icon-cache -q -t /usr/share/icons/hicolor 2>/dev/null || :
+
+%postun
+if [ "$1" -eq 0 ]; then
+    rm -rf /usr/lib/motivy-studio
+fi
