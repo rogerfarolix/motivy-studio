@@ -588,7 +588,7 @@ def list_assets() -> dict[str, Any]:
         "detoures": detoures,
         "detoures_dir": str(DETOURES_DIR.resolve()),
         "photos": raw_photos,
-        "graphic_styles": list(STYLES.keys()),
+        "graphic_styles": ["editorial", "editorial_sombre", *STYLES.keys()],
         "graphic_platforms": {k: {"width": v[0], "height": v[1]} for k, v in PLATFORM_SIZES.items()},
         "graphic_layouts": ["classic", "hook", "features", "split", "editorial"],
         "video_palettes": ["orange", "roger", "codebox"],
@@ -600,7 +600,7 @@ def list_assets() -> dict[str, Any]:
 def render_visual(
     title: str,
     subtitle: str = "",
-    style_slug: str = "amber_studio",
+    style_slug: str = "editorial",
     platform: str = "portrait_post",
     layout: str = "classic",
     cards: list[str] | None = None,
@@ -640,6 +640,8 @@ def render_visual(
     }
     if tags:
         cfg["tags"] = tags[:4]
+    if brand_title:
+        cfg["brand_title"] = brand_title
     if cards:
         cfg["cards"] = cards[:3]
     if bubbles:
@@ -661,7 +663,15 @@ def render_visual(
     if outline:
         cfg["outline"] = outline
 
-    out_path = render_graphic(cfg)
+    if style_slug in ("editorial", "editorial_sombre"):
+        import visual_editorial
+        cfg["profil"] = conf.get("profil", "")
+        if not cfg.get("avatar_path") and (Path.home() / ".motivy" / "avatar" / "photo.png").exists():
+            cfg["avatar_path"] = str(Path.home() / ".motivy" / "avatar" / "photo.png")
+        OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+        out_path = visual_editorial.render(cfg, OUTPUTS_DIR / f"{job_id}.png")
+    else:
+        out_path = render_graphic(cfg)
     entry = {
         "id": job_id,
         "type": "visual",

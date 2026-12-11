@@ -88,7 +88,7 @@ class RunStepsPayload(BaseModel):
 class RenderVisualPayload(BaseModel):
     title: str = Field(..., min_length=1, max_length=160)
     subtitle: str = ""
-    style_slug: str = "amber_studio"
+    style_slug: str = "editorial"
     platform: str = "portrait_post"
     layout: str = "classic"
     cards: list[str] | None = None

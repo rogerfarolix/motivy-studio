@@ -13,6 +13,8 @@ L'application te prévient au démarrage quand une nouvelle version est publiée
 - Profil : mode sombre (`couleurs_sombre`), couleurs `texte` et `surface`, champ `instructions`. Enregistrer le profil depuis l'application ne fait plus perdre les polices.
 - Carrousel éditorial, design par défaut des slides en texte simple : sphères, anneaux et courbe qui traversent les slides, mot de titre en serif italique (`*mot*`), cartes en verre avec icônes, gabarits cover, step, stat, quote et cta, mode clair ou sombre.
 
+- Visuels éditoriaux (styles `editorial` clair et `editorial_sombre`, désormais par défaut) : les cinq gabarits (classic, hook, features, split, editorial) et les trois formats, avec les polices et les couleurs du profil. Les anciens styles restent disponibles.
+
 ### Corrigé (bêta Visuels et Carrousels)
 - Plus de texte imposé dans les visuels : le titre professionnel « Développeur Fullstack & DevOps », les étiquettes et les boutons « Voir le portfolio » / « Discutons de votre projet » ont disparu. Le bouton vient de `cta`, les étiquettes de `tags`.
 - Sans photo détourée, le visuel n'affiche plus de silhouette grise.

@@ -114,7 +114,7 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "title": {"type": "string", "description": "Titre (accepte **gras**, ==surligné==, __accent__)"},
                 "subtitle": {"type": "string", "default": ""},
-                "style_slug": {"type": "string", "default": "amber_studio"},
+                "style_slug": {"type": "string", "default": "editorial", "description": "editorial (clair) ou editorial_sombre : polices et couleurs du profil ; ou un style classique (amber_studio, ...)"},
                 "platform": {"type": "string", "enum": ["portrait_post", "square_post", "story_vertical"], "default": "portrait_post"},
                 "layout": {"type": "string", "enum": ["classic", "hook", "features", "split", "editorial"], "default": "classic"},
                 "cards": {"type": "array", "items": {"type": "string"}},

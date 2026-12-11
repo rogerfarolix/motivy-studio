@@ -338,6 +338,26 @@ class PolicesProfilTests(unittest.TestCase):
         self.assertEqual(spec["design"], "classique")
 
 
+class VisuelsEditoriauxTests(unittest.TestCase):
+    def test_tous_les_gabarits_et_formats(self):
+        import visual_editorial
+        from PIL import Image
+        tailles = {"square_post": (1080, 1080), "portrait_post": (1080, 1350), "story_vertical": (1080, 1920)}
+        with tempfile.TemporaryDirectory() as tmp:
+            cas = [(lay, "square_post", "editorial") for lay in visual_editorial.LAYOUTS]
+            cas += [("classic", plat, "editorial_sombre") for plat in ("portrait_post", "story_vertical")]
+            for lay, plat, style in cas:
+                cfg = {"title": "Un *titre* de test", "subtitle": "Sous-titre", "layout": lay, "platform": plat, "style_slug": style,
+                       "cards": ["A", "B", "C"], "bubbles": ["Question ?", "Réponse."], "tags": ["x"], "cta": "Go", "brand_name": "Moi"}
+                out = visual_editorial.render(cfg, Path(tmp) / f"{lay}-{plat}-{style}.png")
+                self.assertEqual(Image.open(out).size, tailles[plat])
+
+    def test_editorial_est_le_style_par_defaut_et_listé(self):
+        import inspect
+        self.assertEqual(inspect.signature(workspace.render_visual).parameters["style_slug"].default, "editorial")
+        self.assertEqual(workspace.list_assets()["graphic_styles"][:2], ["editorial", "editorial_sombre"])
+
+
 class ProtectionsTests(unittest.TestCase):
     def test_webhook_discord_refuse_une_autre_adresse(self):
         from motivy_local import config
