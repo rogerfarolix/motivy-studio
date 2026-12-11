@@ -5,8 +5,17 @@ on:
 permissions:
   contents: write
 jobs:
-  release:
-    runs-on: ubuntu-24.04
+  paquets:
+    # Chaque architecture se construit sur son propre runner : appimagetool et rpmbuild tournent en natif.
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,14 +25,28 @@ jobs:
         run: |
           test "${GITHUB_REF_NAME#v}" = "$(cat VERSION)"
           sudo apt-get update
-          sudo apt-get install -y ffmpeg rpm desktop-file-utils appstream
-          for arch in amd64 arm64; do
-            bash installateur/fabriquer-deb.sh $arch
-            bash installateur/fabriquer-rpm.sh $arch
-            bash installateur/fabriquer-appimage.sh $arch
-            bash installateur/fabriquer-archive.sh $arch
-          done
-          (cd dist && sha256sum -- * > SHA256SUMS)
+          sudo apt-get install -y rpm desktop-file-utils appstream
+          bash installateur/fabriquer-deb.sh ${{ matrix.arch }}
+          bash installateur/fabriquer-rpm.sh ${{ matrix.arch }}
+          bash installateur/fabriquer-appimage.sh ${{ matrix.arch }}
+          bash installateur/fabriquer-archive.sh ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paquets-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+  publier:
+    needs: paquets
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: paquets-*
+          merge-multiple: true
+      - name: Sommes de contrôle
+        run: (cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
       - name: Notes de version depuis CHANGELOG.md
         run: |
           V="${GITHUB_REF_NAME#v}"
