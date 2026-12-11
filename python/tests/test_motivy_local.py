@@ -272,5 +272,58 @@ class ProtectionsTests(unittest.TestCase):
                 workspace.VIDEOS_DIR = orig
 
 
+class BranchementIATests(unittest.TestCase):
+    def test_api_ia_inclut_grok_build(self):
+        client = TestClient(server.app, headers={"X-Motivy-Token": server.API_TOKEN})
+        data = client.get("/api/desktop/ia").json()
+        for cle in ("claude", "antigravity", "cursor"):
+            self.assertIn(cle, data)
+            for champ in ("installe", "branche", "skill"):
+                self.assertIsInstance(data[cle][champ], bool)
+
+    def test_dossier_cursor_compte_comme_grok_build(self):
+        from motivy_local import brancher_ia
+        with tempfile.TemporaryDirectory() as tmp:
+            maison = Path(tmp)
+            self.assertFalse(brancher_ia.grok_build_present(maison))
+            (maison / ".cursor").mkdir()
+            self.assertTrue(brancher_ia.grok_build_present(maison))
+
+    def test_grok_build_ecrit_mcp_et_skill_puis_retire(self):
+        from motivy_local import brancher_ia
+        with tempfile.TemporaryDirectory() as tmp:
+            maison = Path(tmp)
+            (maison / ".cursor").mkdir()
+            (maison / ".cursor" / "mcp.json").write_text(
+                json.dumps({"mcpServers": {"autre": {"command": "echo"}}}), encoding="utf-8"
+            )
+            brancher_ia.brancher(maison=maison)
+            mcp = maison / ".cursor" / "mcp.json"
+            skill = maison / ".cursor" / "skills" / "motivy-montage" / "SKILL.md"
+            self.assertTrue(skill.is_file())
+            donnees = json.loads(mcp.read_text(encoding="utf-8"))
+            self.assertEqual(donnees["mcpServers"]["autre"]["command"], "echo")
+            entree = donnees["mcpServers"]["motivy"]
+            self.assertEqual(entree["command"], sys.executable)
+            self.assertEqual(entree["args"][0], "-u")
+            self.assertTrue(str(entree["args"][1]).endswith("motivy_mcp.py"))
+            self.assertEqual(entree["env"]["PYTHONIOENCODING"], "utf-8")
+            brancher_ia.retirer(maison=maison)
+            donnees = json.loads(mcp.read_text(encoding="utf-8"))
+            self.assertNotIn("motivy", donnees["mcpServers"])
+            self.assertIn("autre", donnees["mcpServers"])
+            self.assertFalse(skill.exists())
+
+    def test_essai_grok_build_necrit_rien(self):
+        from motivy_local import brancher_ia
+        with tempfile.TemporaryDirectory() as tmp:
+            maison = Path(tmp)
+            (maison / ".cursor").mkdir()
+            faits = brancher_ia.brancher(essai=True, maison=maison)
+            self.assertFalse((maison / ".cursor" / "mcp.json").exists())
+            self.assertFalse((maison / ".cursor" / "skills").exists())
+            self.assertTrue(any("mcp.json" in ligne for ligne in faits))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -182,9 +182,10 @@ def api_profil(payload: ProfilPayload):
 
 
 def _etat_ia() -> dict:
-    """Claude Code et Antigravity : installés ? Motivy y est-il branché (serveur MCP + skill) ?"""
+    """Claude Code, Antigravity et Grok Build : installés ? Motivy y est-il branché (serveur MCP + skill) ?"""
     import json as _json
     import shutil as _shutil
+    from . import brancher_ia
     maison = Path.home()
 
     def mcp_dans(fichier: Path) -> bool:
@@ -200,6 +201,9 @@ def _etat_ia() -> dict:
                    "skill": (maison / ".claude" / "skills" / "motivy-montage" / "SKILL.md").exists()},
         "antigravity": {"installe": gemini_installe, "branche": mcp_dans(maison / ".gemini" / "config" / "mcp_config.json"),
                         "skill": (maison / ".gemini" / "skills" / "motivy-montage" / "SKILL.md").exists()},
+        "cursor": {"installe": brancher_ia.grok_build_present(maison),
+                   "branche": mcp_dans(maison / ".cursor" / "mcp.json"),
+                   "skill": (maison / ".cursor" / "skills" / "motivy-montage" / "SKILL.md").exists()},
         "phrase": "Monte la vidéo que je viens d'envoyer avec Motivy. Voici mon script : ",
     }
 

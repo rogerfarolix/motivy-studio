@@ -1,10 +1,12 @@
-"""Branche Motivy sur l'IA de l'utilisateur (Claude Code et/ou Antigravity) : serveur MCP + skill de montage.
+"""Branche Motivy sur l'IA de l'utilisateur (Claude Code, Antigravity et/ou Grok Build) : serveur MCP + skill de montage.
 
   python -m motivy_local.brancher_ia            # branche ce qui est installé
   python -m motivy_local.brancher_ia --essai    # montre ce qui serait fait, sans rien écrire
 
-Motivy ne se connecte jamais à un compte Claude ou Gemini : c'est l'IA de l'utilisateur qui appelle les outils
+Motivy ne se connecte jamais à un compte Claude, Gemini ou Grok : c'est l'IA de l'utilisateur qui appelle les outils
 Motivy. Les fichiers existants sont fusionnés (on n'efface pas les autres serveurs MCP de l'utilisateur).
+
+Grok Build (ancien nom : Cursor) garde le dossier ~/.cursor pour sa configuration et ses skills.
 """
 from __future__ import annotations
 
@@ -46,6 +48,23 @@ def _skill(dossier: Path, essai: bool) -> str:
     return f"skill motivy-montage -> {cible}"
 
 
+def grok_build_present(maison: Path | None = None) -> bool:
+    """Grok Build (ancien nom : Cursor) est installé pour cet utilisateur.
+
+    Le dossier de config reste ~/.cursor. Sur un faux profil (les tests), seul ce dossier compte :
+    le PATH et le dossier d'installation Windows ne sont regardés que pour le vrai profil.
+    """
+    maison = maison or Path.home()
+    if (maison / ".cursor").exists():
+        return True
+    if maison != Path.home():
+        return False
+    if shutil.which("cursor"):
+        return True
+    local = os.environ.get("LOCALAPPDATA")
+    return bool(local and (Path(local) / "Programs" / "cursor" / "Cursor.exe").exists())
+
+
 def brancher(essai: bool = False, maison: Path | None = None) -> list[str]:
     maison = maison or Path.home()
     faits = []
@@ -67,8 +86,12 @@ def brancher(essai: bool = False, maison: Path | None = None) -> list[str]:
     if (maison / ".gemini").exists():
         faits.append(_fusion_json(maison / ".gemini" / "config" / "mcp_config.json", essai))
         faits.append(_skill(maison / ".gemini" / "skills", essai))
+    # Grok Build (ancien nom : Cursor) : ~/.cursor/mcp.json et ~/.cursor/skills
+    if grok_build_present(maison):
+        faits.append(_fusion_json(maison / ".cursor" / "mcp.json", essai))
+        faits.append(_skill(maison / ".cursor" / "skills", essai))
     if not faits:
-        faits.append("Ni Claude Code ni Antigravity trouvés : installe l'un des deux, puis relance cette commande.")
+        faits.append("Ni Claude Code, ni Antigravity, ni Grok Build trouvés : installe l'un des trois, puis relance cette commande.")
     return faits
 
 
@@ -78,7 +101,7 @@ def retirer(maison: Path | None = None) -> list[str]:
     faits = []
     if shutil.which("claude") and maison == Path.home():
         subprocess.run([shutil.which("claude"), "mcp", "remove", "--scope", "user", "motivy"], capture_output=True)
-    for f in (maison / ".claude.json", maison / ".gemini" / "config" / "mcp_config.json"):
+    for f in (maison / ".claude.json", maison / ".gemini" / "config" / "mcp_config.json", maison / ".cursor" / "mcp.json"):
         try:
             d = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -87,7 +110,11 @@ def retirer(maison: Path | None = None) -> list[str]:
             del d["mcpServers"]["motivy"]
             f.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
             faits.append(f"MCP motivy retiré de {f}")
-    for d in (maison / ".claude" / "skills" / "motivy-montage", maison / ".gemini" / "skills" / "motivy-montage"):
+    for d in (
+        maison / ".claude" / "skills" / "motivy-montage",
+        maison / ".gemini" / "skills" / "motivy-montage",
+        maison / ".cursor" / "skills" / "motivy-montage",
+    ):
         if d.exists():
             shutil.rmtree(d, ignore_errors=True)
             faits.append(f"skill retiré : {d}")

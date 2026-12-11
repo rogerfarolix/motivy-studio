@@ -14,6 +14,12 @@ L'application te prévient au démarrage quand une nouvelle version est publiée
 ### Corrigé
 - Le bureau charge sa police locale dès l’ouverture, même lorsque Google Fonts est inaccessible.
 
+## [0.3.0] - 2026-12-10
+
+### Ajouté
+- Grok Build (ancien nom : Cursor) peut piloter Motivy. Le branchement écrit le serveur MCP dans `~/.cursor/mcp.json`
+  et copie le skill de montage. L'écran « Ton IA » l'affiche à côté de Claude Code et Antigravity.
+
 ## [0.2.1] - 2026-12-02
 
 ### Ajouté
@@ -73,6 +79,7 @@ L'application te prévient au démarrage quand une nouvelle version est publiée
 Première version : moteur de montage face caméra, profil créateur, scènes animées, vrais plans et vrais sons,
 radar, récepteur téléphone, branchement MCP sur Claude Code et Antigravity, installateur Windows.
 
+[0.3.0]: https://github.com/rogerfarolix/motivy-studio/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/rogerfarolix/motivy-studio/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/rogerfarolix/motivy-studio/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/rogerfarolix/motivy-studio/releases/tag/v0.1.0
