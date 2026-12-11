@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.motivy.Studio</id>
+  <name>Motivy Studio</name>
+  <summary>Montage vidéo vertical, visuels et carrousels en local</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <developer_name>Roger Gnanih</developer_name>
+  <description>
+    <p>Motivy Studio est une application de bureau pour monter des vidéos verticales, générer des visuels et des carrousels, avec transcription et détourage en local.</p>
+    <p>Un serveur MCP intégré permet de la piloter depuis Claude Code, Antigravity ou Grok Build.</p>
+  </description>
+  <launchable type="desktop-id">org.motivy.Studio.desktop</launchable>
+  <url type="homepage">https://github.com/rogerfarolix/motivy-studio</url>
+  <url type="bugtracker">https://github.com/rogerfarolix/motivy-studio/issues</url>
+  <provides><binary>motivy-studio</binary></provides>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Video</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

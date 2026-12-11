@@ -124,7 +124,7 @@ function createWindow(page = 'index.html') {
     show: true,
     backgroundColor: '#f5f1ea',
     title: 'Motivy Studio',
-    icon: path.join(__dirname, 'icon.ico'),
+    icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

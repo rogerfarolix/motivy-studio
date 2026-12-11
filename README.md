@@ -136,6 +136,39 @@ bash installateur/fabriquer-deb.sh arm64
 Pour fabriquer la variante autonome, fournis les roues Python 3.12 de l’architecture cible avec
 `MOTIVY_WHEELHOUSE` et le dossier des navigateurs du même Playwright avec `MOTIVY_CHROMIUM_CACHE`.
 
+### AppImage (toute distribution)
+
+Télécharge `Motivy_Studio-<version>-x86_64.AppImage` (ou `aarch64`) depuis la page des versions, puis :
+
+```bash
+chmod +x Motivy_Studio-*.AppImage
+./Motivy_Studio-*.AppImage
+```
+
+Elle demande Python 3.12 ou plus récent avec `venv` (`python3-venv` sous Debian et Ubuntu) et FFmpeg, comme le
+paquet `.deb`. Sous Ubuntu 24.04, installe `libfuse2t64` si l'AppImage refuse de démarrer, ou lance-la avec
+`--appimage-extract-and-run`. Pour l'ajouter au menu Applications avec son icône, utilise
+[AppImageLauncher](https://github.com/TheAssassin/AppImageLauncher) ou Gear Lever. Le bac à sable de Chromium est
+désactivé dans l'AppImage ; préfère le `.deb` ou le `.rpm` si tu peux.
+
+### Paquet RPM (Fedora, openSUSE)
+
+```bash
+sudo dnf install ./motivy-studio-0.4.0-1.x86_64.rpm
+```
+
+FFmpeg doit être installé (sous Fedora, activer [RPM Fusion](https://rpmfusion.org) puis `sudo dnf install ffmpeg`).
+Retrait : `sudo dnf remove motivy-studio`.
+
+### Archive portable
+
+Pour une installation sans droits root dans `~/.local`, décompresse `motivy-studio-<version>-linux-<arch>.tar.gz`,
+entre dans le dossier et lance `./installer.sh` (`./installer.sh --retirer` pour désinstaller).
+
+Pour fabriquer ces formats : `bash installateur/fabriquer-rpm.sh`, `fabriquer-appimage.sh` ou
+`fabriquer-archive.sh` (même usage que `fabriquer-deb.sh`). Le RPM demande `rpmbuild`, l'AppImage télécharge
+`appimagetool` et demande `desktop-file-utils`.
+
 ### Depuis le dépôt Git
 
 Depuis une session graphique, installe Node.js 22 ou plus récent avec npm. Sur Zorin OS 18 ou

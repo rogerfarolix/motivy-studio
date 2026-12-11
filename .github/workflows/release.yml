@@ -16,9 +16,14 @@ jobs:
         run: |
           test "${GITHUB_REF_NAME#v}" = "$(cat VERSION)"
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          bash installateur/fabriquer-deb.sh amd64
-          bash installateur/fabriquer-deb.sh arm64
+          sudo apt-get install -y ffmpeg rpm desktop-file-utils appstream
+          for arch in amd64 arm64; do
+            bash installateur/fabriquer-deb.sh $arch
+            bash installateur/fabriquer-rpm.sh $arch
+            bash installateur/fabriquer-appimage.sh $arch
+            bash installateur/fabriquer-archive.sh $arch
+          done
+          (cd dist && sha256sum -- * > SHA256SUMS)
       - name: Notes de version depuis CHANGELOG.md
         run: |
           V="${GITHUB_REF_NAME#v}"
@@ -27,4 +32,4 @@ jobs:
       - name: Créer la release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.deb --title "Motivy ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Motivy ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag

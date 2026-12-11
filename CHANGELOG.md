@@ -10,6 +10,8 @@ L'application te prévient au démarrage quand une nouvelle version est publiée
 
 ### Ajouté
 - Installation de Motivy Studio sous Linux depuis Git ou par paquet Debian pour PC et ARM 64 bits.
+- Paquets Linux supplémentaires : AppImage, RPM (Fedora, openSUSE) et archive portable `.tar.gz`, avec icônes à toutes les tailles, entrée de menu et fiche AppStream.
+- Sous Linux, la fenêtre utilise une icône PNG.
 
 ### Corrigé
 - Le bureau charge sa police locale dès l’ouverture, même lorsque Google Fonts est inaccessible.

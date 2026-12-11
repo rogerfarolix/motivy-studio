@@ -1,0 +1,31 @@
+#!/bin/sh
+# Point d'entrée de l'AppImage Motivy Studio.
+set -eu
+
+ici="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+racine="$ici/usr/lib/motivy-studio"
+export MOTIVY_DEB=1
+export MOTIVY_DATA_DIR="${MOTIVY_DATA_DIR:-${MOTIVY_HOME:-$HOME/.motivy}/studio}"
+export MOTIVY_TOKEN_FILE="${MOTIVY_TOKEN_FILE:-$MOTIVY_DATA_DIR/api_token}"
+# L'AppImage se déplace : le MCP doit pointer vers le fichier lui-même, pas vers le montage temporaire.
+export MOTIVY_MCP_COMMAND="${APPIMAGE:-$ici/AppRun}"
+if [ -d "$racine/chromium" ]; then
+    export PLAYWRIGHT_BROWSERS_PATH="$racine/chromium"
+fi
+unset ELECTRON_RUN_AS_NODE
+
+if ! command -v python3 >/dev/null 2>&1 || ! python3 -c 'import sys, venv, ensurepip; sys.exit(sys.version_info < (3, 12))' 2>/dev/null; then
+    msg='Motivy Studio demande Python 3.12 ou plus récent avec le module venv (paquet python3-venv).'
+    printf '%s\n' "$msg" >&2
+    command -v notify-send >/dev/null 2>&1 && notify-send 'Motivy Studio' "$msg" || true
+    exit 1
+fi
+
+if [ "${1:-}" = --mcp ]; then
+    exec /usr/bin/python3 "$racine/python/preparer_linux.py" --mcp
+fi
+
+# Une AppImage ne peut pas poser chrome-sandbox en setuid, et Ubuntu 24.04 restreint les espaces de noms
+# utilisateurs : le bac à sable de Chromium est donc désactivé ici (le paquet .deb le garde).
+exec "$racine/electron/electron" --class=motivy-studio --no-sandbox \
+    "--ozone-platform-hint=${ELECTRON_OZONE_PLATFORM_HINT:-auto}" "$racine/desktop" "$@"

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Motivy Studio
+GenericName=Montage vidéo
+GenericName[fr]=Montage vidéo
+Comment=Montage vidéo vertical, visuels et carrousels, en local
+Comment[fr]=Montage vidéo vertical, visuels et carrousels, en local
+Exec=motivy-studio %U
+TryExec=motivy-studio
+Icon=motivy-studio
+Terminal=false
+Categories=AudioVideo;Video;AudioVideoEditing;
+Keywords=video;montage;sous-titres;carrousel;miniature;MCP;
+StartupNotify=true
+StartupWMClass=motivy-studio
