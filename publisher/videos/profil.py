@@ -2,8 +2,9 @@
 
 Un profil est un dossier `profils/<nom>/` (fourni en exemple dans le dépôt) ou `~/.motivy/profils/<nom>/` (ceux de
 l'utilisateur, prioritaires) qui contient :
-  - profil.json : couleurs, sous-titres, règles, avatar, sons (voir DEFAUT ci-dessous pour toutes les clés) ;
+  - profil.json : couleurs, polices, instructions, sous-titres, règles, avatar, sons (voir DEFAUT ci-dessous pour toutes les clés) ;
   - guide.md    : le guide de plans (rythme, types de scènes, ce que le créateur aime ou refuse), lu par l'IA ;
+  - polices/    : facultatif, fichiers de polices (.ttf .otf .woff .woff2) déclarés dans profil.json « polices » ;
   - avatar/     : facultatif, sprites closed, ah, oh, ee, shock (.png) de l'avatar animé.
 Un projet choisit son profil avec "profil": "<nom>". Sans profil : DEFAUT (sobre, noir et blanc).
 """
@@ -29,6 +30,12 @@ DEFAUT = {
     'signature': '',
     'couleurs': {'principale': '#111111', 'accent': '#ffffff', 'fond': '#ffffff', 'sombre': '#0a0a0a',
                  'halo': 'rgba(255,255,255,.06)'},
+    # Mode sombre facultatif (carrousels) : surcharge de couleurs ; mêmes clés + texte, surface
+    'couleurs_sombre': {},
+    # Polices chargées par l'utilisateur : role -> nom de fichier dans polices/ du profil.
+    # Rôles : titre, texte, accent, serif, mono (voir ROLES_POLICES).
+    'polices': {},
+    'instructions': '',                                  # consignes libres, lues par l'IA avant chaque montage
     'sous_titres': {'style': 'cou', 'y': None},          # cou | cote | deux_cotes ; y en px pour forcer la hauteur
     'visage': {'rapport_tete': 1.45},                    # hauteur de la tête / largeur (place des sous-titres « cou »)
     'regles': {'oblique': False,                         # texte ou élément penché autorisé ?
@@ -67,6 +74,51 @@ def charger(nom=None):
     g = d / 'guide.md' if d else None
     p['_guide'] = g.read_text(encoding='utf-8') if g and g.exists() else ''
     return p
+
+
+ROLES_POLICES = ('titre', 'texte', 'accent', 'serif', 'mono')
+EXTENSIONS_POLICES = ('.ttf', '.otf', '.woff', '.woff2')
+
+
+def polices(p):
+    """Polices du profil qui existent sur le disque : {role: Path}."""
+    if not p.get('_dossier'):
+        return {}
+    base = Path(p['_dossier']) / 'polices'
+    out = {}
+    for role, f in (p.get('polices') or {}).items():
+        fichier = base / str(f)
+        if role in ROLES_POLICES and fichier.is_file() and fichier.parent == base:
+            out[role] = fichier
+    return out
+
+
+# role -> (famille CSS, graisses pour une police variable)
+FAMILLES = {'titre': 'MT', 'texte': 'MX', 'accent': 'MA', 'serif': 'MS', 'mono': 'MM'}
+
+
+def css_polices(p):
+    """@font-face des polices du profil (familles MT, MX, MA, MS, MM). Une police variable couvre 100-900."""
+    css = []
+    for role, f in polices(p).items():
+        fmt = {'.ttf': 'truetype', '.otf': 'opentype', '.woff': 'woff', '.woff2': 'woff2'}[f.suffix.lower()]
+        css.append(f"@font-face{{font-family:{FAMILLES[role]};src:url({f.as_uri()}) format('{fmt}');font-weight:100 900;font-style:normal}}")
+    return ''.join(css)
+
+
+def injecter_polices(page, p):
+    """Ajoute les polices du profil à un calque HTML : « texte » remplace Inter (famille G), « titre » sert aux grands titres."""
+    f = polices(p)
+    if not f:
+        return page
+    css = css_polices(p)
+    if 'texte' in f:
+        css += 'html,body{font-family:MX,G,sans-serif}'
+    if 'titre' in f:
+        css += '.suj .t,.fin .big,.cta,.pillk,.btn,.gt,.gl{font-family:MT,G,sans-serif}'
+    if 'mono' in f:
+        css += '.mono{font-family:MM,ui-monospace,Consolas,monospace}'
+    return page.replace('</style>', css + '</style>', 1)
 
 
 def palette(p):

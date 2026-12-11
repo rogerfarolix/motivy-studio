@@ -57,6 +57,11 @@ def valider(p: dict[str, Any]) -> list[str]:
     for k, v in (p.get("couleurs") or {}).items():
         if k != "halo" and not COULEUR.match(str(v)):
             err.append(f"couleur « {k} » : format #rrggbb attendu, pas {v!r}")
+    for role, f in (p.get("polices") or {}).items():
+        if role not in _moteur.ROLES_POLICES:
+            err.append(f"polices.{role} : rôle inconnu (titre, texte, accent, serif, mono)")
+        elif not isinstance(f, str) or "/" in f or "\\" in f or Path(f).suffix.lower() not in _moteur.EXTENSIONS_POLICES:
+            err.append(f"polices.{role} : nom de fichier .ttf, .otf, .woff ou .woff2 attendu (sans dossier)")
     st = (p.get("sous_titres") or {}).get("style")
     if st and st not in ("cou", "cote", "deux_cotes"):
         err.append("sous_titres.style : « cou », « cote » ou « deux_cotes »")
@@ -77,10 +82,67 @@ def enregistrer(nom: str, profil: dict[str, Any], guide: str = "") -> dict[str, 
     (d / "avatar").mkdir(parents=True, exist_ok=True)
     propre = {k: v for k, v in profil.items() if not k.startswith("_")}
     propre.setdefault("nom", nom)
+    # Une mise à jour partielle (formulaire de l'application) ne doit pas effacer polices, mode sombre, consignes
+    ancien = d / "profil.json"
+    if ancien.exists():
+        try:
+            for k, v in json.loads(ancien.read_text(encoding="utf-8")).items():
+                if k in ("polices", "couleurs_sombre", "instructions") and k not in propre:
+                    propre[k] = v
+        except (OSError, ValueError):
+            pass
     (d / "profil.json").write_text(json.dumps(propre, ensure_ascii=False, indent=2), encoding="utf-8")
     if guide.strip():
         (d / "guide.md").write_text(guide.strip() + "\n", encoding="utf-8")
     return {"nom": d.name, "dossier": str(d), "profil": _moteur.charger(d.name)}
+
+
+TAILLE_POLICE_MAX = 15 * 1024 * 1024
+
+
+def ajouter_police(nom: str, role: str, source: str | None = None, contenu: bytes | None = None,
+                   fichier: str | None = None) -> dict[str, Any]:
+    """Charge une police dans un profil : la copie dans polices/ et la déclare pour le rôle donné.
+
+    Rôles : titre, texte, accent, serif, mono. `source` est un chemin de fichier ; sinon `contenu` + `fichier`.
+    """
+    if role not in _moteur.ROLES_POLICES:
+        raise ValueError("Rôle de police : " + ", ".join(_moteur.ROLES_POLICES))
+    d = DOSSIER / slug(nom)
+    if not (d / "profil.json").exists():
+        raise ValueError(f"Profil introuvable dans {DOSSIER} : {nom}")
+    if source:
+        src = Path(source).expanduser()
+        if not src.is_file():
+            raise ValueError(f"Fichier introuvable : {source}")
+        contenu, fichier = src.read_bytes(), src.name
+    if not contenu or not fichier:
+        raise ValueError("Fournis un fichier de police")
+    fichier = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(fichier).name)
+    if Path(fichier).suffix.lower() not in _moteur.EXTENSIONS_POLICES:
+        raise ValueError("Formats acceptés : .ttf, .otf, .woff, .woff2")
+    if len(contenu) > TAILLE_POLICE_MAX:
+        raise ValueError("Police trop lourde (15 Mo maximum)")
+    signatures = (b"\x00\x01\x00\x00", b"OTTO", b"wOFF", b"wOF2", b"true")
+    if not contenu.startswith(signatures):
+        raise ValueError("Ce fichier n'est pas une police valide")
+    (d / "polices").mkdir(exist_ok=True)
+    (d / "polices" / fichier).write_bytes(contenu)
+    p = json.loads((d / "profil.json").read_text(encoding="utf-8"))
+    p.setdefault("polices", {})[role] = fichier
+    (d / "profil.json").write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"nom": d.name, "role": role, "fichier": fichier, "polices": p["polices"]}
+
+
+def retirer_police(nom: str, role: str) -> dict[str, Any]:
+    d = DOSSIER / slug(nom)
+    f = d / "profil.json"
+    if not f.exists():
+        raise ValueError(f"Profil introuvable : {nom}")
+    p = json.loads(f.read_text(encoding="utf-8"))
+    p.get("polices", {}).pop(role, None)
+    f.write_text(json.dumps(p, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"nom": d.name, "polices": p.get("polices", {})}
 
 
 def _q(question: str, defaut: str = "") -> str:

@@ -263,7 +263,7 @@ class VisuelsCarrouselsTests(unittest.TestCase):
 
     def test_spec_carrousel_simple_est_echappee(self):
         spec = workspace._normaliser_spec_carrousel(
-            {"slides": [{"kicker": "A", "title": "<script>x</script>", "text": "a & b"}, {"title": "Fin", "cta": "Suivre"}]})
+            {"design": "classique", "slides": [{"kicker": "A", "title": "<script>x</script>", "text": "a & b"}, {"title": "Fin", "cta": "Suivre"}]})
         slide = spec["slides"][0]
         self.assertNotIn("<script>", slide["head"])
         self.assertIn("&lt;script&gt;", slide["head"])
@@ -280,6 +280,62 @@ class VisuelsCarrouselsTests(unittest.TestCase):
         schema = next(t for t in motivy_mcp.TOOLS if t["name"] == "motivy_render_visual")["inputSchema"]["properties"]
         for cle in ("brand_name", "brand_title", "signature", "cta", "tags"):
             self.assertIn(cle, schema)
+
+
+class PolicesProfilTests(unittest.TestCase):
+    def setUp(self):
+        from motivy_local import profils
+        self.profils = profils
+        self.tmp = tempfile.TemporaryDirectory()
+        self.orig = profils.DOSSIER
+        profils.DOSSIER = Path(self.tmp.name)
+        profils.enregistrer("moi", {"nom": "Moi", "couleurs": {"principale": "#006e36"}})
+        self.police = Path(self.tmp.name) / "Test.ttf"
+        self.police.write_bytes(b"\x00\x01\x00\x00" + b"0" * 64)
+
+    def tearDown(self):
+        self.profils.DOSSIER = self.orig
+        self.tmp.cleanup()
+
+    def test_ajouter_police_la_range_et_la_declare(self):
+        r = self.profils.ajouter_police("moi", "titre", source=str(self.police))
+        self.assertEqual(r["polices"], {"titre": "Test.ttf"})
+        self.assertTrue((Path(self.tmp.name) / "moi" / "polices" / "Test.ttf").exists())
+
+    def test_police_refusee_si_role_extension_ou_contenu_invalides(self):
+        with self.assertRaises(ValueError):
+            self.profils.ajouter_police("moi", "gras", source=str(self.police))
+        faux = Path(self.tmp.name) / "x.ttf"
+        faux.write_bytes(b"pas une police")
+        with self.assertRaises(ValueError):
+            self.profils.ajouter_police("moi", "texte", source=str(faux))
+        exe = Path(self.tmp.name) / "x.exe"
+        exe.write_bytes(b"\x00\x01\x00\x00")
+        with self.assertRaises(ValueError):
+            self.profils.ajouter_police("moi", "texte", source=str(exe))
+
+    def test_enregistrer_garde_les_polices(self):
+        self.profils.ajouter_police("moi", "mono", source=str(self.police))
+        self.profils.enregistrer("moi", {"nom": "Moi", "couleurs": {"principale": "#111111"}})
+        p = json.loads((Path(self.tmp.name) / "moi" / "profil.json").read_text(encoding="utf-8"))
+        self.assertEqual(p["polices"], {"mono": "Test.ttf"})
+
+    def test_calque_recoit_les_polices_du_profil(self):
+        self.profils.ajouter_police("moi", "texte", source=str(self.police))
+        self.profils._moteur.RACINES.insert(0, Path(self.tmp.name))
+        try:
+            p = self.profils._moteur.charger("moi")
+            page = self.profils._moteur.injecter_polices("<style>a{}</style>", p)
+        finally:
+            self.profils._moteur.RACINES.pop(0)
+        self.assertIn("font-family:MX", page)
+        self.assertIn("Test.ttf", page)
+
+    def test_carrousel_editorial_est_le_design_par_defaut(self):
+        spec = workspace._normaliser_spec_carrousel({"slides": [{"title": "A *b*"}, {"title": "C"}]})
+        self.assertEqual(spec["design"], "editorial")
+        spec = workspace._normaliser_spec_carrousel({"slides": [{"head": "<b>x</b>"}]})
+        self.assertEqual(spec["design"], "classique")
 
 
 class ProtectionsTests(unittest.TestCase):

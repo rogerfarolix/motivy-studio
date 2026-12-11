@@ -1023,7 +1023,48 @@ async function ouvrirAccueil(force = false) {
 }
 
 function basculerNouveauProfil() {
-  $('a-profil-nouveau').classList.toggle('hidden', $('a-profil-choix').value !== NOUVEAU_PROFIL);
+  const nom = $('a-profil-choix').value;
+  $('a-profil-nouveau').classList.toggle('hidden', nom !== NOUVEAU_PROFIL);
+  $('a-polices').classList.toggle('hidden', nom === NOUVEAU_PROFIL);
+  if (nom !== NOUVEAU_PROFIL) afficherPolices(nom);
+}
+
+const ROLES_POLICES = [
+  ['titre', 'Titres'], ['texte', 'Texte courant'], ['accent', 'Accents'], ['serif', 'Touches éditoriales'], ['mono', 'Chiffres et étiquettes'],
+];
+
+// Les polices déjà chargées viennent du profil (api/desktop/profils) ; on les lit via la liste de la config.
+async function afficherPolices(nom) {
+  const liste = $('a-polices-liste');
+  const r = await api('/api/desktop/config');
+  const prof = (r.profils_detail || {})[nom] || {};
+  const actuelles = prof.polices || {};
+  liste.innerHTML = ROLES_POLICES.map(([role, label]) => `
+    <div class="field"><label>${escHtml(label)}</label>
+      <input type="file" data-role="${role}" accept=".ttf,.otf,.woff,.woff2" />
+      <span class="etat">${actuelles[role] ? escHtml(actuelles[role]) : 'Par défaut'}</span></div>`).join('');
+  liste.querySelectorAll('input[type=file]').forEach((inp) => {
+    inp.addEventListener('change', async () => {
+      const f = inp.files[0];
+      if (!f) return;
+      const msg = $('a-polices-msg');
+      try {
+        const data = await new Promise((ok, ko) => {
+          const rd = new FileReader();
+          rd.onload = () => ok(String(rd.result).split(',')[1] || '');
+          rd.onerror = () => ko(new Error('Lecture impossible'));
+          rd.readAsDataURL(f);
+        });
+        await api(`/api/desktop/profils/${encodeURIComponent(nom)}/polices`, {
+          method: 'POST', body: JSON.stringify({ role: inp.dataset.role, fichier: f.name, donnees_base64: data }),
+        });
+        inp.parentElement.querySelector('.etat').textContent = f.name;
+        msg.textContent = 'Police chargée.';
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    });
+  });
 }
 
 function majIdentite(c) {

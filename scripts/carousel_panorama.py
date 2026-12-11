@@ -78,6 +78,9 @@ def build(spec_path, out_dir, prefix):
 
     spec_path = Path(spec_path).resolve()
     spec = json.loads(spec_path.read_text(encoding='utf-8'))
+    if spec.get('design') == 'editorial':  # design éditorial : polices et couleurs du profil, objets qui traversent les slides
+        import carousel_editorial
+        return carousel_editorial.build(spec_path, out_dir, prefix)
     slides = spec['slides']
     n = len(slides)
     width = n * SW

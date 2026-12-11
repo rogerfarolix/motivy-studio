@@ -149,11 +149,38 @@ class ProfilPayload(BaseModel):
     guide: str = Field("", max_length=40000)
 
 
+class PolicePayload(BaseModel):
+    role: str = Field(..., max_length=20)
+    fichier: str = Field("", max_length=120)
+    donnees_base64: str = Field("", max_length=22_000_000)
+    chemin: str = Field("", max_length=1000)
+
+
+@app.post("/api/desktop/profils/{nom}/polices")
+def api_police(nom: str, payload: PolicePayload):
+    import base64 as _b64
+    from . import profils
+    try:
+        contenu = _b64.b64decode(payload.donnees_base64) if payload.donnees_base64 else None
+        return profils.ajouter_police(nom, payload.role, source=payload.chemin or None, contenu=contenu, fichier=payload.fichier)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.delete("/api/desktop/profils/{nom}/polices/{role}")
+def api_police_retirer(nom: str, role: str):
+    from . import profils
+    try:
+        return profils.retirer_police(nom, role)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @app.get("/api/desktop/config")
 def api_config():
     from . import config, profils
     c = config.lire()
-    return {"config": c, "profils": [x["nom"] for x in profils.lister()], "secrets": config.secrets_presents(),
+    return {"config": c, "profils": [x["nom"] for x in profils.lister()], "profils_detail": {x["nom"]: {"polices": x["profil"].get("polices", {})} for x in profils.lister()}, "secrets": config.secrets_presents(),
             "accueil_fait": bool(c.get("nom") and c.get("profil")), "avatar": str(config.DOSSIER / "avatar" / "photo.png")}
 
 

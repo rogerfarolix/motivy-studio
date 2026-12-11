@@ -141,7 +141,7 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "spec": {
                     "type": "object",
-                    "description": "Spécification du carrousel : {theme: 'vert|nuit|anthracite|brun|bordeaux|ardoise', handle?: 'monsite.com', slides: [{kicker?, title, text?, tab?, photo?, cta?}]}. Texte simple, échappé par le serveur. Exemple : {\"theme\":\"nuit\",\"slides\":[{\"kicker\":\"Astuce\",\"title\":\"Mon titre\",\"text\":\"Une phrase.\",\"cta\":\"Glisse\"}]}. Avancé : head/body en HTML (classes kicker, title, card), nav, photo_x, photo_h. handle et nom viennent de la configuration s'ils manquent.",
+                    "description": "Spécification du carrousel : {mode?: 'clair|sombre', profil?: nom du profil (sinon celui de la configuration : polices et couleurs), slides: [{type?: 'cover|step|stat|quote|cta', kicker?, title, text?, items?: [{icon?, label, text?}] (3 max), chips?: [..] (cover), stat?: {value, unit?, label}, cta?, photo?}]}. Design éditorial : dans title, *mot* passe en serif italique de la couleur principale. Icônes : check bolt shield chart spark layers code globe mic film lock clock user star arrow. Exemple : {\"mode\":\"sombre\",\"slides\":[{\"type\":\"cover\",\"kicker\":\"Astuce\",\"title\":\"Mon *titre*\",\"text\":\"Une phrase.\"},{\"title\":\"Étape *un*\",\"items\":[\"Point A\",\"Point B\"]},{\"type\":\"cta\",\"title\":\"Parlons-en\",\"cta\":\"Écris-moi\"}]}. Avancé (design classique) : theme, nav, handle, slides avec head/body en HTML. nom et signature viennent de la configuration.",
                 },
                 "prefix": {"type": "string", "description": "Préfixe de nommage des fichiers générés"},
             },
@@ -185,6 +185,17 @@ TOOLS: list[dict[str, Any]] = [
                         "guide : le guide de plans en Markdown (ce qu'il aime, refuse, rythme, références). Demander confirmation avant d'enregistrer."),
         "inputSchema": {"type": "object", "properties": {"nom": {"type": "string"}, "profil": {"type": "object"}, "guide": {"type": "string"}},
                         "required": ["nom", "profil"]},
+    },
+    {
+        "name": "motivy_add_font",
+        "description": ("Charge un fichier de police (.ttf, .otf, .woff, .woff2) dans un profil créateur pour un rôle : "
+                        "titre (grands titres), texte (courant et sous-titres), accent, serif (touches éditoriales), mono (chiffres, étiquettes). "
+                        "Elle est ensuite utilisée par les carrousels et par le montage vidéo. Le profil doit exister dans ~/.motivy/profils."),
+        "inputSchema": {"type": "object", "properties": {
+            "profil": {"type": "string", "description": "nom du profil"},
+            "role": {"type": "string", "enum": ["titre", "texte", "accent", "serif", "mono"]},
+            "chemin": {"type": "string", "description": "chemin absolu du fichier de police"}},
+            "required": ["profil", "role", "chemin"]},
     },
     {
         "name": "motivy_render_contact_sheet",
@@ -274,6 +285,9 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> Any:
         from motivy_local import profils
         r = profils.enregistrer(args["nom"], args.get("profil") or {}, args.get("guide", ""))
         return {"nom": r["nom"], "dossier": r["dossier"]}
+    if name == "motivy_add_font":
+        from motivy_local import profils
+        return profils.ajouter_police(args["profil"], args["role"], source=args["chemin"])
     if name == "motivy_list_projects":
         return workspace.list_projects()
     if name == "motivy_get_project":

@@ -693,6 +693,15 @@ def _normaliser_spec_carrousel(spec: dict[str, Any]) -> dict[str, Any]:
 
     conf = _cfg.lire()
     slides = spec.get("slides") or []
+    # Design : « éditorial » (par défaut) pour les slides en texte simple ; « classique » dès qu'une slide fournit du HTML
+    html_fourni = any("head" in s or "body" in s for s in slides)
+    spec.setdefault("design", "classique" if html_fourni else "editorial")
+    if spec["design"] == "editorial":
+        spec.setdefault("profil", conf.get("profil", ""))
+        spec.setdefault("mode", "clair")
+        spec["handle"] = spec.get("handle") or conf.get("signature", "")
+        spec["nom"] = spec.get("nom") or conf.get("nom", "")
+        return spec
     for i, s in enumerate(slides):
         s.setdefault("tab", (s.get("tab") or s.get("kicker") or f"Slide {i + 1}"))
         if "head" not in s and "body" not in s:

@@ -8,6 +8,11 @@ L'application te prévient au démarrage quand une nouvelle version est publiée
 
 ## Non publié
 
+### Ajouté (profils, polices, carrousels)
+- Polices dans le profil : cinq rôles (titre, texte, accent, serif, mono), chargées depuis « Mon profil » dans l'application, par l'outil MCP `motivy_add_font` ou par l'API. Fichiers .ttf, .otf, .woff, .woff2 vérifiés (signature, 15 Mo maximum). Elles servent aux carrousels et aux calques du montage vidéo.
+- Profil : mode sombre (`couleurs_sombre`), couleurs `texte` et `surface`, champ `instructions`. Enregistrer le profil depuis l'application ne fait plus perdre les polices.
+- Carrousel éditorial, design par défaut des slides en texte simple : sphères, anneaux et courbe qui traversent les slides, mot de titre en serif italique (`*mot*`), cartes en verre avec icônes, gabarits cover, step, stat, quote et cta, mode clair ou sombre.
+
 ### Corrigé (bêta Visuels et Carrousels)
 - Plus de texte imposé dans les visuels : le titre professionnel « Développeur Fullstack & DevOps », les étiquettes et les boutons « Voir le portfolio » / « Discutons de votre projet » ont disparu. Le bouton vient de `cta`, les étiquettes de `tags`.
 - Sans photo détourée, le visuel n'affiche plus de silhouette grise.
