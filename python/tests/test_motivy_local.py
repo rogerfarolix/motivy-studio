@@ -407,6 +407,32 @@ class ModelesTests(unittest.TestCase):
             self.modeles.supprimer("cles-etiquettes")  # un modèle fourni ne se supprime pas
 
 
+class SansChevauchementTests(unittest.TestCase):
+    """Aucun bloc de texte, carte, bulle ou objet ne doit en recouvrir un autre (mesuré dans le navigateur)."""
+
+    def test_modeles_fournis_sans_chevauchement(self):
+        import graphic_engine as ge
+        import visual_editorial
+        from motivy_local import modeles
+        with tempfile.TemporaryDirectory() as tmp:
+            orig = (workspace.OUTPUTS_DIR, workspace.CAROUSEL_OUT_DIR, ge.OUTPUTS_DIR, workspace.HISTORY_FILE)
+            workspace.OUTPUTS_DIR = ge.OUTPUTS_DIR = Path(tmp)
+            workspace.CAROUSEL_OUT_DIR = Path(tmp) / "c"
+            workspace.HISTORY_FILE = Path(tmp) / "h.json"
+            try:
+                for m in modeles.lister():
+                    if m["type"] == "visuel" and any(c["type"] == "image" for c in m["champs"]):
+                        continue
+                    r = workspace.render_template(m["id"])
+                    if m["type"] == "carrousel":
+                        controle = json.loads((Path(r["file_path"]).parent / f"{m['id']}_controle.json").read_text(encoding="utf-8"))
+                    else:
+                        controle = visual_editorial.DERNIER_CONTROLE
+                    self.assertEqual(controle, [], f"{m['id']} : {controle}")
+            finally:
+                workspace.OUTPUTS_DIR, workspace.CAROUSEL_OUT_DIR, ge.OUTPUTS_DIR, workspace.HISTORY_FILE = orig
+
+
 class LogoTests(unittest.TestCase):
     def test_logo_valide_refuse_les_faux_fichiers(self):
         from motivy_local import profils

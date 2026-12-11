@@ -162,9 +162,9 @@ h1 { font-size:118px; } h2 { font-size:92px; }
   background:linear-gradient(135deg, color-mix(in srgb, var(--sf) 82%, transparent), color-mix(in srgb, var(--p) 22%, transparent)); box-shadow:0 60px 80px color-mix(in srgb, var(--p) 25%, transparent); }
 .layers i:nth-child(1) { transform:translateZ(0); } .layers i:nth-child(2) { transform:translateZ(46px); }
 .layers i:nth-child(3) { transform:translateZ(92px); background:linear-gradient(135deg, var(--a), var(--p)); border-color:#fff8; }
-img.logo { height:56px; max-width:260px; object-fit:contain; object-position:left center; }
+img.logo { height:72px; max-width:260px; object-fit:contain; object-position:left center; }
 .objet3d { position:absolute; object-fit:contain; filter:drop-shadow(0 50px 50px color-mix(in srgb, var(--p) 35%, transparent)); }
-.etiq { position:absolute; display:flex; align-items:center; gap:12px; font-family:MX; font-weight:700; font-size:27px; line-height:1.25; padding:16px 24px; border-radius:22px; max-width:340px;
+.etiq { position:absolute; display:flex; align-items:center; gap:12px; font-family:MX; font-weight:700; font-size:27px; line-height:1.25; padding:16px 24px; border-radius:22px; max-width:440px;
   background:var(--glass); border:1.5px solid color-mix(in srgb, var(--p) 22%, transparent); box-shadow:0 20px 44px color-mix(in srgb, var(--tx) 14%, transparent); backdrop-filter:blur(12px); }
 .etiq i { flex:none; width:34px; height:34px; border-radius:10px; background:var(--tx); color:var(--bg); display:flex; align-items:center; justify-content:center; font-style:normal; }
 .cond { font-family:MT; font-weight:800; font-stretch:75%; text-transform:uppercase; letter-spacing:-.01em; line-height:.92; }
@@ -178,7 +178,7 @@ def grain():
             '<feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')
 
 
-def fond(n, avec_objet=()):
+def fond(n, avec_objet=(), couvertures=()):
     """Calques continus qui traversent les frontières : grille, lueurs, anneaux, sphères, courbe de progression."""
     w = n * SW
     out = ['<div class="grid"></div>']
@@ -188,8 +188,12 @@ def fond(n, avec_objet=()):
     orbs = []
     for i in range(1, n):
         if (i - 1) in avec_objet or i in avec_objet:
-            for rr in (330, 450):
-                svg.append(f'<circle class="ring" cx="{i * SW}" cy="900" r="{rr}" style="opacity:.10"/>')
+            # Du contenu occupe le bord de la slide : une petite perle sur la courbe, jamais une grosse sphère
+            for rr in (110, 190, 290):
+                svg.append(f'<circle class="ring" cx="{i * SW}" cy="1180" r="{rr}" style="opacity:{.2 - rr / 2000:.2f}"/>')
+            orbs.append(f'<div class="orb" style="left:{i * SW}px;top:1180px;width:70px;height:70px"></div>')
+            if (i - 1) == 0 and (i - 1) in couvertures:   # la couverture garde sa sphère, à l'intérieur de la slide
+                orbs.append(f'<div class="orb" style="left:{SW - 135}px;top:1010px;width:330px;height:330px"></div>')
             continue
         x = i * SW
         y = 1010 if i % 2 else 930
@@ -254,7 +258,7 @@ def gabarit(i, n, s, spec):
         corps = (f'<div style="position:absolute;left:72px;top:190px;width:900px">{kick}<h2>{titre_html(s.get("title"))}</h2></div>'
                  f'<div style="position:absolute;left:72px;top:560px"><div class="stat">{esc(st.get("value"))}<small>{esc(st.get("unit"))}</small></div>'
                  f'<p class="lead" style="margin-top:28px;max-width:640px">{esc(st.get("label") or s.get("text"))}</p></div>'
-                 f'<div class="bars" style="position:absolute;left:660px;top:760px">'
+                 f'<div class="bars" style="position:absolute;left:500px;top:760px">'
                  + ''.join(f'<i style="height:{h}px"></i>' for h in (70, 110, 90, 150, 200)) + '</div>')
     elif t == 'quote':
         corps = (f'<div style="position:absolute;left:72px;top:230px;width:900px">{kick}<div class="quote">{titre_html(s.get("title"))}</div>'
@@ -267,8 +271,8 @@ def gabarit(i, n, s, spec):
         lead_centre = f'<p class="lead" style="margin:24px auto 0;max-width:700px">{esc(s["text"])}</p>' if s.get('text') else ''
         corps = (f'<div style="position:absolute;left:72px;right:72px;top:170px;text-align:center"><h2 class="cond" style="font-size:112px">{titre_html(s.get("title")).replace(NL, "<br>")}</h2>'
                  f'{lead_centre}</div>'
-                 + (f'<img class="objet3d" src="{s["_objet"]}" style="left:{(SW - 500) // 2}px;top:560px;width:500px;height:500px">' if s.get('_objet') else '')
-                 + ''.join(f'<div class="etiq" style="{"left:72px" if k % 2 == 0 else "right:72px"};top:{560 + k * 400}px"><i>{icone("arrow", 20, 3)}</i>{esc(e)}</div>'
+                 + (f'<img class="objet3d" src="{s["_objet"]}" style="left:{(SW - 440) // 2}px;top:650px;width:440px;height:440px">' if s.get('_objet') else '')
+                 + ''.join(f'<div class="etiq" style="{"left:72px" if k % 2 == 0 else "right:72px"};top:{530 if k % 2 == 0 else 1110}px"><i>{icone("arrow", 20, 3)}</i>{esc(e)}</div>'
                            for k, e in enumerate((s.get('etiquettes') or [])[:2])))
     elif t == 'numero':
         num = s.get('number') or f'{i:02d}'
@@ -281,6 +285,22 @@ def gabarit(i, n, s, spec):
                  f'<div style="position:absolute;left:72px;top:395px;width:920px">{kick}<h2>{titre_html(s.get("title"))}</h2>{texte}</div>'
                  + cartes(s.get('items') or [], 72, 800 if not s.get('text') else 850, 640, 112))
     return f'<div class="slide" style="left:{x0}px">{entete(i, n, spec, {})}{corps}{photo}{pied(i, n, spec)}</div>'
+
+
+JS_CHEVAUCHEMENT = """() => {
+  const sel = 'h1,h2,.lead,.kicker,.card,.etiq,.chip,.btn,.panneau,.bubble,.objet,.objet3d,.stat,.num,.quote,.trio,.pied,.dock,.top,.dispo,.bars,.layers,.photo';
+  const els = [...document.querySelectorAll(sel)].filter(e => e.offsetWidth > 0);
+  const nom = e => e.className && typeof e.className === 'string' ? e.className.split(' ')[0] || e.tagName.toLowerCase() : e.tagName.toLowerCase();
+  const out = [];
+  for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
+    const a = els[i], b = els[j];
+    if (a.contains(b) || b.contains(a)) continue;
+    const r = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+    const w = Math.min(r.right, q.right) - Math.max(r.left, q.left), h = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
+    if (w > 12 && h > 12) out.push(nom(a) + ' / ' + nom(b) + ' (' + Math.round(w) + 'x' + Math.round(h) + ')');
+  }
+  return out;
+}"""
 
 
 def grille(fichiers, c, sortie, colonnes=3):
@@ -338,7 +358,8 @@ def build(spec_path, out_dir, prefix):
                 s['_photo'] = f'p{i}{src.suffix}'
 
     c = couleurs(profil, mode)
-    fond_html, width = fond(n, {i for i, s in enumerate(slides) if s.get('_objet')})
+    fond_html, width = fond(n, {i for i, s in enumerate(slides) if s.get('_objet') or s.get('items') or s.get('chips')},
+                            {i for i, s in enumerate(slides) if (s.get('type') or ('cover' if i == 0 else '')) == 'cover'})
     corps = ''.join(gabarit(i, n, s, spec) for i, s in enumerate(slides))
     # l'en-tête a besoin du profil : on le réinjecte ici (nom, rôle)
     css = css_polices(profil, work) + CSS.replace('WIDTH', str(width)).replace('PRINC', c['principale']).replace(
@@ -353,6 +374,8 @@ def build(spec_path, out_dir, prefix):
         pg = b.new_page(viewport={'width': width, 'height': SH})
         pg.goto((work / 'index.html').as_uri())
         pg.wait_for_timeout(900)
+        controle = pg.evaluate(JS_CHEVAUCHEMENT)
+        (out_dir / f'{prefix}_controle.json').write_text(json.dumps(controle, ensure_ascii=False), encoding='utf-8')
         pg.screenshot(path=str(pano))
         b.close()
     img = Image.open(pano).convert('RGB')

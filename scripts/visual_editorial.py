@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / 'publisher' / 'videos'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import carousel_editorial as ce  # noqa: E402
 
+DERNIER_CONTROLE = []
 TAILLES = {'square_post': (1080, 1080), 'portrait_post': (1080, 1350), 'story_vertical': (1080, 1920)}
 LAYOUTS = ('classic', 'hook', 'features', 'split', 'editorial', 'trio', 'affiche', 'etiquettes')
 
@@ -88,14 +89,14 @@ def corps(cfg, w, h, portrait):
     sous_html = f'<p class="lead" style="margin-top:30px;max-width:{780 if not portrait else 600}px">{ce.esc(sous)}</p>' if sous else ''
     chips = ''.join(f'<span class="chip">{ce.esc(t)}</span>' for t in tags[:4])
     chips_html = f'<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:34px">{chips}</div>' if chips else ''
-    bouton = (f'<div style="margin-top:44px"><span class="btn">{ce.esc(cta)}<i>{ce.icone("arrow", 30, 2.6)}</i></span></div>' if cta else '')
+    bouton = (f'<div style="margin-top:{44 if large else 26}px"><span class="btn">{ce.esc(cta)}<i>{ce.icone("arrow", 30, 2.6)}</i></span></div>' if cta else '')
 
     if layout == 'hook':
         taille = 176 if large else 150
         return (f'<div class="zone" style="top:{haut + 20}px;{marge_droite}"><h1 style="font-size:{taille}px;line-height:.96">{titre}</h1>{sous_html}{bouton}</div>', '')
     if layout == 'features':
         items = ''.join(
-            f'<div class="card" style="margin-top:22px;margin-left:{(k % 2) * 60}px;width:{680 if not portrait else 560}px"><div class="ic">{ce.icone(ce.ICON_ORDRE[k % 8], 36)}</div>'
+            f'<div class="card" style="margin-top:{22 if large else 14}px;margin-left:{(k % 2) * 60}px;width:{680 if not portrait else 560}px"><div class="ic">{ce.icone(ce.ICON_ORDRE[k % 8], 36)}</div>'
             f'<div><b>{ce.esc(c)}</b></div></div>' for k, c in enumerate(cartes[:3]))
         return (f'<div class="zone flow" style="top:{haut}px;{marge_droite}"><h2 style="font-size:{92 if large else 84}px">{titre}</h2>{sous_html}'
                 f'<div style="margin-top:34px;width:100%">{items}</div>{bouton}</div>', '')
@@ -106,7 +107,7 @@ def corps(cfg, w, h, portrait):
                 f'<div class="zone" style="top:{h * .47:.0f}px;display:flex;gap:26px;height:{h * .30:.0f}px">{panneaux}</div>', '')
     if layout == 'editorial':
         b = ''.join(f'<div class="bubble{" moi" if k % 2 else ""}">{ce.esc(t)}</div>' for k, t in enumerate(bulles[:2]))
-        return (f'<div class="zone flow" style="top:{haut}px;right:84px"><div class="quote" style="font-size:{108 if large else 96}px">{titre}</div>{sous_html}'
+        return (f'<div class="zone flow" style="top:{haut}px;right:84px"><div class="quote" style="font-size:{108 if large else 78}px">{titre}</div>{sous_html}'
                 f'<div style="width:100%;display:flex;flex-direction:column;margin-top:30px">{b}</div>{bouton}</div>', '')
     if layout == 'trio':
         colonnes = ''.join(f'<div><b>{ce.esc(c.split("|")[0])}</b><span>{ce.esc(c.split("|")[1] if "|" in c else "")}</span></div>' for c in cartes[:3])
@@ -120,7 +121,9 @@ def corps(cfg, w, h, portrait):
                 f'<div style="display:flex;gap:12px;justify-content:center;margin-top:28px">{contacts}</div></div>', '')
     if layout == 'etiquettes':
         et = cfg.get('etiquettes') or cartes
-        pos = [('left:84px', .44), ('right:84px', .56), ('left:84px', .70)]
+        t_o = int(min(w * .46, h * .28))
+        haut_o = h - int(h * .20) - t_o
+        pos = [('left:84px', (haut_o - 125) / h), ('right:84px', (haut_o - 125) / h), ('left:50%;transform:translateX(-50%)', (h - int(h * .20) + 26) / h)]
         bulles_html = ''.join(f'<div class="etiq" style="{x};top:{h * y:.0f}px"><i>{ce.icone("arrow", 20, 3)}</i>{ce.esc(t)}</div>' for (x, y), t in zip(pos, et[:3]))
         return (f'<div class="zone" style="top:{haut + 30}px;text-align:center"><h1 class="cond" style="font-size:{124 if large else 108}px">{titre.replace("<em>", "<span class=boite>").replace("</em>", "</span>")}</h1></div>{bulles_html}', '')
     # classic
@@ -166,14 +169,15 @@ def render(cfg, sortie):
         cfg = dict(cfg, _logo=f'logo{logo.suffix.lower()}')
     nom = cfg.get('brand_name') or profil.get('nom') or ''
     cfg = dict(cfg, brand_name=nom)
-    variante = 'aucune' if (objet or cfg.get('layout') in ('affiche',)) else 'layers' if cfg.get('layout', 'classic') in ('classic', 'features') else 'verre' if cfg.get('layout') == 'hook' else 'orbe'
+    variante = 'aucune' if (objet or cfg.get('layout') in ('affiche',)) else 'layers' if cfg.get('layout', 'classic') == 'classic' else 'verre' if cfg.get('layout') == 'hook' else 'orbe'
     svg, deco = objets(w, h, portrait is not None, variante)
     texte, _ = corps(cfg, w, h, portrait is not None)
     obj = ''
     if objet:
         centre = cfg.get('layout') in ('etiquettes', 'trio')
-        t_obj = int(min(w * (.62 if centre else .56), h * (.44 if centre else .34)))
-        bas_obj = int(h * .22) if cfg.get('layout') == 'trio' else 170 if not centre else int(h * .16)
+        lay = cfg.get('layout')
+        t_obj = int(min(w * .5, h * .34)) if lay == 'trio' else int(min(w * .46, h * .28)) if lay == 'etiquettes' else int(min(w * .56, h * .34))
+        bas_obj = int(h * .24) if lay == 'trio' else int(h * .20) if lay == 'etiquettes' else 170
         obj = f'<img class="objet" src="{objet}" style="left:{(w - t_obj) // 2 if centre else w - t_obj - 70}px;bottom:{bas_obj}px;width:{t_obj}px;height:{t_obj}px">'
     fond_photo = f'<img class="fond-photo" src="{image}"><div class="voile"></div>' if image else ''
     por = f'<img class="portrait" src="{portrait}" style="right:-20px;bottom:90px;height:{int(h * .56)}px;max-width:{int(w * .62)}px">' if portrait else ''
@@ -191,6 +195,8 @@ def render(cfg, sortie):
         pg = b.new_page(viewport={'width': w, 'height': h})
         pg.goto((work / 'index.html').as_uri())
         pg.wait_for_timeout(700)
+        global DERNIER_CONTROLE
+        DERNIER_CONTROLE = pg.evaluate(ce.JS_CHEVAUCHEMENT)
         pg.screenshot(path=str(sortie))
         b.close()
     shutil.rmtree(work, ignore_errors=True)
