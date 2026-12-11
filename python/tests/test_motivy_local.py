@@ -358,6 +358,77 @@ class VisuelsEditoriauxTests(unittest.TestCase):
         self.assertEqual(workspace.list_assets()["graphic_styles"][:2], ["editorial", "editorial_sombre"])
 
 
+class ModelesTests(unittest.TestCase):
+    def setUp(self):
+        from motivy_local import modeles
+        self.modeles = modeles
+        self.tmp = tempfile.TemporaryDirectory()
+        self.orig = modeles.DOSSIER
+        modeles.DOSSIER = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.modeles.DOSSIER = self.orig
+        self.tmp.cleanup()
+
+    def test_les_modeles_fournis_sont_valides(self):
+        ids = {m["id"] for m in self.modeles.lister()}
+        for attendu in ("positionnement-3d", "raisons-numerotees", "cinq-cles", "trio-acronymes", "affiche-annonce", "cles-etiquettes"):
+            self.assertIn(attendu, ids)
+
+    def test_appliquer_remplace_les_champs_et_garde_les_defauts(self):
+        typ, spec = self.modeles.appliquer("cles-etiquettes", {"titre": "Mon *titre*"})
+        self.assertEqual(typ, "visuel")
+        self.assertEqual(spec["title"], "Mon *titre*")
+        self.assertEqual(spec["etiquettes"][0], "Contenu régulier")
+        typ, spec = self.modeles.appliquer("affiche-annonce")
+        self.assertNotIn("image", spec)
+
+    def test_import_refuse_html_chemin_et_cles_inconnues(self):
+        base = {"nom": "X", "type": "carrousel", "champs": [], "spec": {"slides": [{"title": "ok"}]}}
+        self.assertEqual(self.modeles.importer(json.dumps(base))["id"], "x")
+        for spec in ({"slides": [{"title": "<img src=x onerror=alert(1)>"}]},
+                     {"slides": [{"head": "ok"}]},
+                     {"slides": [{"title": "file:///etc/passwd"}]},
+                     {"slides": [{"title": "../../secret"}]},
+                     {"slides": [{"title": "a"}], "theme": "nuit"}):
+            with self.assertRaises(ValueError):
+                self.modeles.importer(json.dumps({**base, "spec": spec}))
+        with self.assertRaises(ValueError):
+            self.modeles.importer("pas du json")
+
+    def test_exporter_puis_reimporter(self):
+        m = self.modeles.charger("cles-etiquettes")
+        propre = {k: v for k, v in m.items() if k != "origine"}
+        r = self.modeles.importer(json.dumps({**propre, "id": "mon-format", "nom": "Mon format"}))
+        self.assertEqual(r["id"], "mon-format")
+        self.assertTrue((Path(self.tmp.name) / "mon-format.json").exists())
+        self.modeles.supprimer("mon-format")
+        with self.assertRaises(ValueError):
+            self.modeles.supprimer("cles-etiquettes")  # un modèle fourni ne se supprime pas
+
+
+class LogoTests(unittest.TestCase):
+    def test_logo_valide_refuse_les_faux_fichiers(self):
+        from motivy_local import profils
+        with tempfile.TemporaryDirectory() as tmp:
+            orig, profils.DOSSIER = profils.DOSSIER, Path(tmp)
+            try:
+                profils.enregistrer("moi", {"nom": "Moi"})
+                png = Path(tmp) / "l.png"
+                png.write_bytes(b"\x89PNG" + b"0" * 32)
+                self.assertEqual(profils.ajouter_logo("moi", source=str(png))["logo"], "l.png")
+                faux = Path(tmp) / "f.png"
+                faux.write_bytes(b"texte")
+                with self.assertRaises(ValueError):
+                    profils.ajouter_logo("moi", source=str(faux))
+                svg = Path(tmp) / "l.svg"
+                svg.write_text("<svg xmlns='http://www.w3.org/2000/svg'></svg>")
+                self.assertEqual(profils.ajouter_logo("moi", source=str(svg))["logo"], "l.svg")
+                self.assertEqual([p.name for p in (Path(tmp) / "moi" / "logo").iterdir()], ["l.svg"])
+            finally:
+                profils.DOSSIER = orig
+
+
 class ProtectionsTests(unittest.TestCase):
     def test_webhook_discord_refuse_une_autre_adresse(self):
         from motivy_local import config

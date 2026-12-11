@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import carousel_editorial as ce  # noqa: E402
 
 TAILLES = {'square_post': (1080, 1080), 'portrait_post': (1080, 1350), 'story_vertical': (1080, 1920)}
-LAYOUTS = ('classic', 'hook', 'features', 'split', 'editorial')
+LAYOUTS = ('classic', 'hook', 'features', 'split', 'editorial', 'trio', 'affiche', 'etiquettes')
 
 CSS_VISUEL = """
 .v { position:absolute; inset:0; overflow:hidden; }
@@ -31,6 +31,15 @@ CSS_VISUEL = """
   box-shadow:0 30px 70px color-mix(in srgb, var(--tx) 12%, transparent), inset 0 1px 0 rgba(255,255,255,.5); backdrop-filter:blur(14px); }
 .v .panneau .ic { width:84px; height:84px; border-radius:50%; background:color-mix(in srgb, var(--p) 14%, transparent); color:var(--p); display:flex; align-items:center; justify-content:center; margin-bottom:28px; }
 .v .panneau b { display:block; font-family:MA; font-weight:700; font-size:40px; letter-spacing:-.02em; line-height:1.1; }
+.v .objet { position:absolute; object-fit:contain; filter:drop-shadow(0 50px 50px color-mix(in srgb, var(--p) 35%, transparent)); }
+.v .fond-photo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.v .voile { position:absolute; inset:0; background:linear-gradient(180deg, transparent 38%, color-mix(in srgb, var(--p) 92%, #000) 78%); }
+.v .trio { display:flex; justify-content:space-between; gap:20px; }
+.v .trio div { flex:1; text-align:center; }
+.v .trio b { display:block; font-family:MT; font-weight:800; font-size:112px; letter-spacing:-.04em; color:var(--p); line-height:1; }
+.v .trio span { display:block; margin-top:14px; font-family:MM; font-weight:500; font-size:19px; letter-spacing:.2em; text-transform:uppercase; color:var(--mut); line-height:1.5; }
+.v .boite { display:inline-block; background:var(--p); color:var(--bg); padding:6px 30px 14px; border-radius:10px; }
+.v .logo-bas { height:70px; max-width:360px; object-fit:contain; }
 .v .serie { font-family:MM; font-weight:600; font-size:21px; letter-spacing:.14em; text-transform:uppercase; color:var(--mut); }
 .v .pied { position:absolute; left:84px; right:84px; display:flex; align-items:center; justify-content:space-between; font-family:MM; font-weight:500; font-size:22px; color:var(--mut); letter-spacing:.04em; }
 """
@@ -48,11 +57,14 @@ def objets(w, h, avec_portrait, variante):
             f'<div class="glow" style="right:-200px;top:{h * .45:.0f}px;width:620px;height:620px;opacity:.4"></div>')
     if variante == 'layers':
         html += f'<div class="layers" style="left:{cx - 560}px;top:{bas - 230}px;width:400px;height:400px"><i></i><i></i><i></i></div>'
-    html += f'<div class="orb{"" if variante != "verre" else " glass"}" style="left:{cx}px;top:{bas}px;width:{r * 2}px;height:{r * 2}px"></div>'
+    if variante != 'aucune':
+        html += f'<div class="orb{"" if variante != "verre" else " glass"}" style="left:{cx}px;top:{bas}px;width:{r * 2}px;height:{r * 2}px"></div>'
     return f'<svg class="fx" viewBox="0 0 {w} {h}" style="width:{w}px;height:{h}px">{svg}</svg>', html
 
 
 def entete(cfg, nom, avatar):
+    if cfg.get('_logo'):
+        return f'<div class="top"><img class="logo" src="{cfg["_logo"]}"></div>'
     pastille = f'<img src="{avatar}">' if avatar else ce.esc((nom or '?')[:1].upper())
     serie = ''
     if cfg.get('series'):
@@ -96,6 +108,21 @@ def corps(cfg, w, h, portrait):
         b = ''.join(f'<div class="bubble{" moi" if k % 2 else ""}">{ce.esc(t)}</div>' for k, t in enumerate(bulles[:2]))
         return (f'<div class="zone flow" style="top:{haut}px;right:84px"><div class="quote" style="font-size:{108 if large else 96}px">{titre}</div>{sous_html}'
                 f'<div style="width:100%;display:flex;flex-direction:column;margin-top:30px">{b}</div>{bouton}</div>', '')
+    if layout == 'trio':
+        colonnes = ''.join(f'<div><b>{ce.esc(c.split("|")[0])}</b><span>{ce.esc(c.split("|")[1] if "|" in c else "")}</span></div>' for c in cartes[:3])
+        return (f'<div class="zone" style="top:{haut - 20}px"><div class="trio">{colonnes}</div></div>'
+                f'<div class="zone" style="bottom:135px;text-align:center"><div class="lead" style="font-size:36px">{ce.esc(sous)}</div>'
+                f'<h2 style="font-size:50px;margin-top:10px;letter-spacing:-.02em">{titre}</h2></div>', '')
+    if layout == 'affiche':
+        contacts = ''.join(f'<span class="chip" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">{ce.esc(t)}</span>' for t in (cfg.get('contacts') or [])[:3])
+        return (f'<div class="zone" style="bottom:150px;right:84px;text-align:center;color:#fff"><div style="font-family:MX;font-weight:600;font-size:32px;opacity:.9">{ce.esc(sous)}</div>'
+                f'<h1 class="cond" style="font-size:{104 if large else 92}px;margin-top:14px;color:#fff">{titre.replace("<em>", "<em style=color:#fff;font-style:italic;font-family:MS;font-weight:400;text-transform:none>")}</h1>'
+                f'<div style="display:flex;gap:12px;justify-content:center;margin-top:28px">{contacts}</div></div>', '')
+    if layout == 'etiquettes':
+        et = cfg.get('etiquettes') or cartes
+        pos = [('left:84px', .44), ('right:84px', .56), ('left:84px', .70)]
+        bulles_html = ''.join(f'<div class="etiq" style="{x};top:{h * y:.0f}px"><i>{ce.icone("arrow", 20, 3)}</i>{ce.esc(t)}</div>' for (x, y), t in zip(pos, et[:3]))
+        return (f'<div class="zone" style="top:{haut + 30}px;text-align:center"><h1 class="cond" style="font-size:{124 if large else 108}px">{titre.replace("<em>", "<span class=boite>").replace("</em>", "</span>")}</h1></div>{bulles_html}', '')
     # classic
     return (f'<div class="zone" style="top:{haut}px;{marge_droite}"><h1 style="font-size:{118 if large else 104}px">{titre}</h1>{sous_html}{chips_html}{bouton}</div>', '')
 
@@ -122,11 +149,33 @@ def render(cfg, sortie):
     if portrait_src and Path(portrait_src).exists():
         shutil.copy(portrait_src, work / 'portrait.png')
         portrait = 'portrait.png'
+    import icones3d
+    objet = None
+    if cfg.get('objet3d'):
+        o = icones3d.objet(cfg['objet3d'])
+        if o:
+            shutil.copy(o, work / 'objet.png')
+            objet = 'objet.png'
+    image = None
+    if cfg.get('image') and Path(cfg['image']).exists():
+        shutil.copy(cfg['image'], work / 'image.jpg')
+        image = 'image.jpg'
+    logo = _p.logo(profil)
+    if logo:
+        shutil.copy(logo, work / f'logo{logo.suffix.lower()}')
+        cfg = dict(cfg, _logo=f'logo{logo.suffix.lower()}')
     nom = cfg.get('brand_name') or profil.get('nom') or ''
     cfg = dict(cfg, brand_name=nom)
-    variante = 'layers' if cfg.get('layout', 'classic') in ('classic', 'features') else 'verre' if cfg.get('layout') == 'hook' else 'orbe'
+    variante = 'aucune' if (objet or cfg.get('layout') in ('affiche',)) else 'layers' if cfg.get('layout', 'classic') in ('classic', 'features') else 'verre' if cfg.get('layout') == 'hook' else 'orbe'
     svg, deco = objets(w, h, portrait is not None, variante)
     texte, _ = corps(cfg, w, h, portrait is not None)
+    obj = ''
+    if objet:
+        centre = cfg.get('layout') in ('etiquettes', 'trio')
+        t_obj = int(min(w * (.62 if centre else .56), h * (.44 if centre else .34)))
+        bas_obj = int(h * .22) if cfg.get('layout') == 'trio' else 170 if not centre else int(h * .16)
+        obj = f'<img class="objet" src="{objet}" style="left:{(w - t_obj) // 2 if centre else w - t_obj - 70}px;bottom:{bas_obj}px;width:{t_obj}px;height:{t_obj}px">'
+    fond_photo = f'<img class="fond-photo" src="{image}"><div class="voile"></div>' if image else ''
     por = f'<img class="portrait" src="{portrait}" style="right:-20px;bottom:90px;height:{int(h * .56)}px;max-width:{int(w * .62)}px">' if portrait else ''
     pied = (f'<div class="pied" style="bottom:54px"><span>{ce.esc(cfg.get("signature") or "")}</span>'
             f'<span>{ce.esc(nom)}</span></div>')
@@ -135,7 +184,7 @@ def render(cfg, sortie):
     css = css.replace('height:1350px', f'height:{h}px')
     avatar = None
     doc = (f'<!doctype html><html><head><meta charset="utf-8"><style>{css}</style></head><body class="{mode}" style="height:{h}px">'
-           f'<div class="grid"></div>{svg}{deco}{ce.grain()}<div class="v">{entete(cfg, nom, avatar)}{texte}{por}{pied}</div></body></html>')
+           f'<div class="grid"></div>{svg}{deco}{ce.grain()}<div class="v">{fond_photo}{entete(cfg, nom, avatar)}{texte}{obj}{por}{pied}</div></body></html>')
     (work / 'index.html').write_text(doc, encoding='utf-8')
     with sync_playwright() as p:
         b = p.chromium.launch()

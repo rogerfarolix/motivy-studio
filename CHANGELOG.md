@@ -8,6 +8,12 @@ L'application te prévient au démarrage quand une nouvelle version est publiée
 
 ## Non publié
 
+### Ajouté (modèles, logo, objets 3D)
+- Modèles : des formats de carrousels et de visuels réutilisables et partageables (onglet « Modèles » de l'application, outils MCP `motivy_list_templates`, `motivy_render_template`, `motivy_save_template`). Un modèle est un fichier JSON qu'on exporte et qu'on importe ; les fichiers reçus sont vérifiés (aucun HTML, aucun chemin de fichier, clés autorisées seulement). Six modèles fournis : positionnement 3D, raisons numérotées, les 5 clés, trio d'acronymes, affiche d'annonce, clés avec bulles.
+- Objets 3D : icônes Fluent Emoji 3D (Microsoft, licence MIT) dans les carrousels (`objet3d`, types `objet` et `numero`) et les visuels (gabarits `trio`, `affiche`, `etiquettes`).
+- Logo dans le profil (`motivy_add_logo`, application) : il remplace la pastille d'initiale. Les carrousels produisent aussi une planche de présentation `_grille.jpg`.
+- La création du profil demande maintenant les couleurs claires et sombres, les polices, le logo et les consignes de montage (application, assistant en ligne de commande, entretien avec l'IA).
+
 ### Ajouté (profils, polices, carrousels)
 - Polices dans le profil : cinq rôles (titre, texte, accent, serif, mono), chargées depuis « Mon profil » dans l'application, par l'outil MCP `motivy_add_font` ou par l'API. Fichiers .ttf, .otf, .woff, .woff2 vérifiés (signature, 15 Mo maximum). Elles servent aux carrousels et aux calques du montage vidéo.
 - Profil : mode sombre (`couleurs_sombre`), couleurs `texte` et `surface`, champ `instructions`. Enregistrer le profil depuis l'application ne fait plus perdre les polices.

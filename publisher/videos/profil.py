@@ -35,6 +35,7 @@ DEFAUT = {
     # Polices chargées par l'utilisateur : role -> nom de fichier dans polices/ du profil.
     # Rôles : titre, texte, accent, serif, mono (voir ROLES_POLICES).
     'polices': {},
+    'logo': '',                                          # fichier dans logo/ du profil (png, svg, jpg, webp)
     'instructions': '',                                  # consignes libres, lues par l'IA avant chaque montage
     'sous_titres': {'style': 'cou', 'y': None},          # cou | cote | deux_cotes ; y en px pour forcer la hauteur
     'visage': {'rapport_tete': 1.45},                    # hauteur de la tête / largeur (place des sous-titres « cou »)
@@ -119,6 +120,18 @@ def injecter_polices(page, p):
     if 'mono' in f:
         css += '.mono{font-family:MM,ui-monospace,Consolas,monospace}'
     return page.replace('</style>', css + '</style>', 1)
+
+
+EXTENSIONS_LOGO = ('.png', '.svg', '.jpg', '.jpeg', '.webp')
+
+
+def logo(p):
+    """Chemin du logo du profil, s'il existe."""
+    if not p.get('_dossier') or not p.get('logo'):
+        return None
+    base = Path(p['_dossier']) / 'logo'
+    f = base / str(p['logo'])
+    return f if f.is_file() and f.parent == base else None
 
 
 def palette(p):

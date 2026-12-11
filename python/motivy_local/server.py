@@ -102,6 +102,10 @@ class RenderVisualPayload(BaseModel):
     signature: str = ""
     cta: str = ""
     tags: list[str] | None = None
+    objet3d: str = ""
+    image: str = ""
+    contacts: list[str] | None = None
+    etiquettes: list[str] | None = None
     qr: bool = False
     outline: str | None = "marker"
 
@@ -167,6 +171,17 @@ def api_police(nom: str, payload: PolicePayload):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@app.post("/api/desktop/profils/{nom}/logo")
+def api_logo(nom: str, payload: PolicePayload):
+    import base64 as _b64
+    from . import profils
+    try:
+        contenu = _b64.b64decode(payload.donnees_base64) if payload.donnees_base64 else None
+        return profils.ajouter_logo(nom, source=payload.chemin or None, contenu=contenu, fichier=payload.fichier)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @app.delete("/api/desktop/profils/{nom}/polices/{role}")
 def api_police_retirer(nom: str, role: str):
     from . import profils
@@ -174,6 +189,48 @@ def api_police_retirer(nom: str, role: str):
         return profils.retirer_police(nom, role)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+class RenduModelePayload(BaseModel):
+    valeurs: dict[str, str] = Field(default_factory=dict)
+    prefix: str | None = Field(None, max_length=60)
+
+
+class ImportModelePayload(BaseModel):
+    contenu: str = Field(..., max_length=80_000)
+
+
+@app.get("/api/desktop/modeles")
+def api_modeles():
+    from . import modeles
+    return modeles.lister()
+
+
+@app.post("/api/desktop/modeles/{mid}/rendu")
+def api_modele_rendu(mid: str, payload: RenduModelePayload):
+    try:
+        return workspace.render_template(mid, payload.valeurs, payload.prefix)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/desktop/modeles/importer")
+def api_modele_importer(payload: ImportModelePayload):
+    from . import modeles
+    try:
+        return modeles.importer(payload.contenu)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.delete("/api/desktop/modeles/{mid}")
+def api_modele_supprimer(mid: str):
+    from . import modeles
+    try:
+        modeles.supprimer(mid)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True}
 
 
 @app.get("/api/desktop/config")

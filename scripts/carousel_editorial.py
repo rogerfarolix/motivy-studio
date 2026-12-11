@@ -41,6 +41,7 @@ ICONS = {
     'star': '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     'arrow': '<path d="M5 12h14M13 6l6 6-6 6"/>',
 }
+NL = chr(10)
 ICON_ORDRE = ['spark', 'bolt', 'shield', 'chart', 'layers', 'code', 'globe', 'check']
 
 
@@ -92,7 +93,7 @@ def css_polices(profil, dossier_travail):
         cible = dossier_travail / 'fonts' / f'{role}{src.suffix.lower()}'
         shutil.copy(src, cible)
         fmt = {'.ttf': 'truetype', '.otf': 'opentype', '.woff': 'woff', '.woff2': 'woff2'}[src.suffix.lower()]
-        css.append(f"@font-face{{font-family:{fam};src:url(fonts/{cible.name}) format('{fmt}');font-weight:100 900}}")
+        css.append(f"@font-face{{font-family:{fam};src:url(fonts/{cible.name}) format('{fmt}');font-weight:100 900;font-stretch:75% 125%}}")
     return ''.join(css)
 
 
@@ -161,6 +162,13 @@ h1 { font-size:118px; } h2 { font-size:92px; }
   background:linear-gradient(135deg, color-mix(in srgb, var(--sf) 82%, transparent), color-mix(in srgb, var(--p) 22%, transparent)); box-shadow:0 60px 80px color-mix(in srgb, var(--p) 25%, transparent); }
 .layers i:nth-child(1) { transform:translateZ(0); } .layers i:nth-child(2) { transform:translateZ(46px); }
 .layers i:nth-child(3) { transform:translateZ(92px); background:linear-gradient(135deg, var(--a), var(--p)); border-color:#fff8; }
+img.logo { height:56px; max-width:260px; object-fit:contain; object-position:left center; }
+.objet3d { position:absolute; object-fit:contain; filter:drop-shadow(0 50px 50px color-mix(in srgb, var(--p) 35%, transparent)); }
+.etiq { position:absolute; display:flex; align-items:center; gap:12px; font-family:MX; font-weight:700; font-size:27px; line-height:1.25; padding:16px 24px; border-radius:22px; max-width:340px;
+  background:var(--glass); border:1.5px solid color-mix(in srgb, var(--p) 22%, transparent); box-shadow:0 20px 44px color-mix(in srgb, var(--tx) 14%, transparent); backdrop-filter:blur(12px); }
+.etiq i { flex:none; width:34px; height:34px; border-radius:10px; background:var(--tx); color:var(--bg); display:flex; align-items:center; justify-content:center; font-style:normal; }
+.cond { font-family:MT; font-weight:800; font-stretch:75%; text-transform:uppercase; letter-spacing:-.01em; line-height:.92; }
+.cond em { font-family:MT; font-style:normal; font-weight:800; color:var(--p); letter-spacing:-.01em; }
 .photo { position:absolute; object-fit:cover; border-radius:46px; box-shadow:0 40px 80px color-mix(in srgb, var(--tx) 28%, transparent); border:6px solid var(--sf); }
 """
 
@@ -170,7 +178,7 @@ def grain():
             '<feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')
 
 
-def fond(n):
+def fond(n, avec_objet=()):
     """Calques continus qui traversent les frontières : grille, lueurs, anneaux, sphères, courbe de progression."""
     w = n * SW
     out = ['<div class="grid"></div>']
@@ -179,6 +187,10 @@ def fond(n):
     svg = []
     orbs = []
     for i in range(1, n):
+        if (i - 1) in avec_objet or i in avec_objet:
+            for rr in (330, 450):
+                svg.append(f'<circle class="ring" cx="{i * SW}" cy="900" r="{rr}" style="opacity:.10"/>')
+            continue
         x = i * SW
         y = 1010 if i % 2 else 930
         r = 215 if i % 2 else 165
@@ -196,10 +208,13 @@ def entete(i, n, spec, profil):
     nom = spec.get('nom') or profil.get('nom') or ''
     role = spec.get('role') or ''
     avatar = spec.get('_avatar')
-    pastille = f'<img src="{avatar}">' if avatar else esc((nom or '?')[:1].upper())
-    return (f'<div class="top"><div class="av">{pastille}</div><div class="who">{esc(nom)}'
-            f'{f"<small>{esc(role)}</small>" if role else ""}</div>'
-            f'<div class="count"><b>{i + 1:02d}</b> / {n:02d}</div></div>')
+    if spec.get('_logo'):
+        marque = f'<img class="logo" src="{spec["_logo"]}">'
+    else:
+        pastille = f'<img src="{avatar}">' if avatar else esc((nom or '?')[:1].upper())
+        marque = (f'<div class="av">{pastille}</div><div class="who">{esc(nom)}'
+                  f'{f"<small>{esc(role)}</small>" if role else ""}</div>')
+    return f'<div class="top">{marque}<div class="count"><b>{i + 1:02d}</b> / {n:02d}</div></div>'
 
 
 def pied(i, n, spec):
@@ -248,12 +263,39 @@ def gabarit(i, n, s, spec):
         corps = (f'<div style="position:absolute;left:72px;top:210px;width:900px"><div class="dispo" style="margin-bottom:38px">{esc(s.get("kicker") or "Disponible")}</div>'
                  f'<h1 style="font-size:118px">{titre_html(s.get("title"))}</h1>{texte}</div>'
                  f'<div style="position:absolute;left:72px;top:880px"><span class="btn">{esc(s.get("cta") or "Écris-moi")}<i>{icone("arrow", 30, 2.6)}</i></span></div>')
+    elif t == 'objet':
+        lead_centre = f'<p class="lead" style="margin:24px auto 0;max-width:700px">{esc(s["text"])}</p>' if s.get('text') else ''
+        corps = (f'<div style="position:absolute;left:72px;right:72px;top:170px;text-align:center"><h2 class="cond" style="font-size:112px">{titre_html(s.get("title")).replace(NL, "<br>")}</h2>'
+                 f'{lead_centre}</div>'
+                 + (f'<img class="objet3d" src="{s["_objet"]}" style="left:{(SW - 500) // 2}px;top:560px;width:500px;height:500px">' if s.get('_objet') else '')
+                 + ''.join(f'<div class="etiq" style="{"left:72px" if k % 2 == 0 else "right:72px"};top:{560 + k * 400}px"><i>{icone("arrow", 20, 3)}</i>{esc(e)}</div>'
+                           for k, e in enumerate((s.get('etiquettes') or [])[:2])))
+    elif t == 'numero':
+        num = s.get('number') or f'{i:02d}'
+        corps = (f'<div class="num" style="position:absolute;right:72px;top:120px;font-size:300px">{esc(num)}</div>'
+                 f'<div style="position:absolute;left:72px;top:430px;width:900px">{kick}<h2 class="cond" style="font-size:132px">{titre_html(s.get("title"))}</h2>{texte}</div>'
+                 + (f'<img class="objet3d" src="{s["_objet"]}" style="left:560px;top:800px;width:430px;height:430px">' if s.get('_objet') else ''))
     else:  # step
         num = s.get('number') or f'{i:02d}'
         corps = (f'<div class="num" style="position:absolute;left:62px;top:130px">{esc(num)}</div>'
                  f'<div style="position:absolute;left:72px;top:395px;width:920px">{kick}<h2>{titre_html(s.get("title"))}</h2>{texte}</div>'
                  + cartes(s.get('items') or [], 72, 800 if not s.get('text') else 850, 640, 112))
     return f'<div class="slide" style="left:{x0}px">{entete(i, n, spec, {})}{corps}{photo}{pied(i, n, spec)}</div>'
+
+
+def grille(fichiers, c, sortie, colonnes=3):
+    """Planche de présentation : toutes les slides côte à côte, comme on les montre sur un portfolio."""
+    from PIL import Image
+    t = 440
+    mini = [Image.open(f).convert('RGB').resize((t, int(t * SH / SW))) for f in fichiers]
+    cols = min(colonnes, len(mini))
+    lignes = -(-len(mini) // cols)
+    marge, ecart = 60, 18
+    fond_rgb = tuple(int(c['fond'].lstrip('#')[k:k + 2], 16) for k in (0, 2, 4))
+    planche = Image.new('RGB', (2 * marge + cols * t + (cols - 1) * ecart, 2 * marge + lignes * mini[0].height + (lignes - 1) * ecart), fond_rgb)
+    for k, m in enumerate(mini):
+        planche.paste(m, (marge + (k % cols) * (t + ecart), marge + (k // cols) * (m.height + ecart)))
+    planche.save(sortie, quality=90)
 
 
 def build(spec_path, out_dir, prefix):
@@ -278,7 +320,17 @@ def build(spec_path, out_dir, prefix):
         shutil.copy(avatar, work / 'avatar.png')
         spec['_avatar'] = 'avatar.png'
     spec.setdefault('nom', profil.get('nom'))
+    import icones3d
+    logo = _p.logo(profil)
+    if logo:
+        shutil.copy(logo, work / f'logo{logo.suffix.lower()}')
+        spec['_logo'] = f'logo{logo.suffix.lower()}'
     for i, s in enumerate(slides):
+        if s.get('objet3d'):
+            o = icones3d.objet(s['objet3d'])
+            if o:
+                shutil.copy(o, work / f'o{i}.png')
+                s['_objet'] = f'o{i}.png'
         if s.get('photo'):
             src = (spec_path.parent / s['photo']).resolve()
             if src.exists():
@@ -286,7 +338,7 @@ def build(spec_path, out_dir, prefix):
                 s['_photo'] = f'p{i}{src.suffix}'
 
     c = couleurs(profil, mode)
-    fond_html, width = fond(n)
+    fond_html, width = fond(n, {i for i, s in enumerate(slides) if s.get('_objet')})
     corps = ''.join(gabarit(i, n, s, spec) for i, s in enumerate(slides))
     # l'en-tête a besoin du profil : on le réinjecte ici (nom, rôle)
     css = css_polices(profil, work) + CSS.replace('WIDTH', str(width)).replace('PRINC', c['principale']).replace(
@@ -313,5 +365,6 @@ def build(spec_path, out_dir, prefix):
     pages = [Image.open(f).convert('RGB') for f in files]
     pages[0].save(pdf, save_all=True, append_images=pages[1:], resolution=150)
     img.resize((width // 3, SH // 3)).save(out_dir / f'{prefix}_apercu.jpg', quality=90)
+    grille(files, c, out_dir / f'{prefix}_grille.jpg')
     shutil.rmtree(work, ignore_errors=True)
     print('\n'.join(str(f) for f in files + [pdf]))

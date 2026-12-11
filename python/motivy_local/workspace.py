@@ -593,7 +593,7 @@ def list_assets() -> dict[str, Any]:
         "graphic_layouts": ["classic", "hook", "features", "split", "editorial"],
         "video_palettes": ["orange", "roger", "codebox"],
         "video_looks": ["cinema", "net", "film", "sombre", "lumineux", "naturel"],
-        "carousel_themes": list(carousel_panorama.THEMES.keys()),
+        "carousel_themes": ["clair", "sombre", *carousel_panorama.THEMES.keys()],
     }
 
 
@@ -614,6 +614,10 @@ def render_visual(
     signature: str = "",
     cta: str = "",
     tags: list[str] | None = None,
+    objet3d: str = "",
+    image: str = "",
+    contacts: list[str] | None = None,
+    etiquettes: list[str] | None = None,
     qr: bool = False,
     outline: str | None = "marker",
 ) -> dict[str, Any]:
@@ -642,6 +646,14 @@ def render_visual(
         cfg["tags"] = tags[:4]
     if brand_title:
         cfg["brand_title"] = brand_title
+    if objet3d:
+        cfg["objet3d"] = objet3d
+    if image:
+        cfg["image"] = image
+    if contacts:
+        cfg["contacts"] = contacts[:3]
+    if etiquettes:
+        cfg["etiquettes"] = etiquettes[:3]
     if cards:
         cfg["cards"] = cards[:3]
     if bubbles:
@@ -685,6 +697,20 @@ def render_visual(
     _record_history(entry)
     emit_event("visual_rendered", {"id": job_id, "file_path": entry["file_path"]})
     return entry
+
+
+def render_template(modele: str, valeurs: dict[str, str] | None = None, prefix: str | None = None) -> dict[str, Any]:
+    """Rend un modèle (carrousel ou visuel) avec les valeurs saisies. Les champs image doivent être des fichiers existants."""
+    from . import modeles
+    m = modeles.charger(modele)
+    for c in m["champs"]:
+        v = (valeurs or {}).get(c["cle"], "")
+        if c["type"] == "image" and v and not Path(v).expanduser().is_file():
+            raise ValueError(f"Image introuvable : {v}")
+    typ, spec = modeles.appliquer(modele, valeurs)
+    if typ == "visuel":
+        return render_visual(**spec)
+    return render_carousel(spec, prefix or modele)
 
 
 def _titre_carrousel(spec: dict[str, Any], defaut: str) -> str:

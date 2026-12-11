@@ -41,7 +41,7 @@ assembler_application() {
         cd "$racine"
         # Git limite le contenu aux sources publiables et exclut les médias locaux et les environnements.
         {
-            git ls-files -z -- VERSION desktop profils publisher python scripts skills
+            git ls-files -z -- VERSION desktop profils modeles publisher python scripts skills
             printf '%s\0' desktop/renderer/preparation.html python/preparer_linux.py
         } | sort -zu | while IFS= read -r -d '' fichier; do
             case "$fichier" in

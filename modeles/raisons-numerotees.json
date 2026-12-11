@@ -1,0 +1,86 @@
+{
+  "id": "raisons-numerotees",
+  "nom": "Raisons numérotées",
+  "type": "carrousel",
+  "auteur": "Motivy",
+  "description": "Cinq raisons numérotées : grands chiffres, titres condensés en deux tons, un objet 3D. Pour expliquer pourquoi.",
+  "champs": [
+    {
+      "cle": "titre",
+      "label": "Titre de couverture",
+      "defaut": "Pourquoi ton site doit être *rapide*"
+    },
+    {
+      "cle": "raison1",
+      "label": "Raison 1",
+      "defaut": "Meilleur *classement*"
+    },
+    {
+      "cle": "raison2",
+      "label": "Raison 2",
+      "defaut": "Plus de *conversions*"
+    },
+    {
+      "cle": "raison3",
+      "label": "Raison 3",
+      "defaut": "Mobile *d'abord*"
+    },
+    {
+      "cle": "raison4",
+      "label": "Raison 4",
+      "defaut": "Plus de *crédibilité*"
+    },
+    {
+      "cle": "raison5",
+      "label": "Raison 5",
+      "defaut": "Il passe à *l'échelle*"
+    }
+  ],
+  "spec": {
+    "mode": "clair",
+    "slides": [
+      {
+        "type": "objet",
+        "title": "{{titre}}",
+        "text": "Voici cinq raisons.",
+        "objet3d": "rocket"
+      },
+      {
+        "type": "numero",
+        "title": "{{raison1}}",
+        "text": "Explique la raison en une phrase.",
+        "objet3d": "chart increasing"
+      },
+      {
+        "type": "numero",
+        "title": "{{raison2}}",
+        "text": "Explique la raison en une phrase.",
+        "objet3d": "trophy"
+      },
+      {
+        "type": "numero",
+        "title": "{{raison3}}",
+        "text": "Explique la raison en une phrase.",
+        "objet3d": "laptop"
+      },
+      {
+        "type": "numero",
+        "title": "{{raison4}}",
+        "text": "Explique la raison en une phrase.",
+        "objet3d": "shield"
+      },
+      {
+        "type": "numero",
+        "title": "{{raison5}}",
+        "text": "Explique la raison en une phrase.",
+        "objet3d": "globe showing europe-africa"
+      },
+      {
+        "type": "cta",
+        "title": "Ton site est-il *rapide* ?",
+        "text": "Envoie-moi un message.",
+        "cta": "Écris-moi"
+      }
+    ]
+  }
+}

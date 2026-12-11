@@ -1,0 +1,47 @@
+{
+  "id": "cles-etiquettes",
+  "nom": "Clés avec bulles",
+  "type": "visuel",
+  "auteur": "Motivy",
+  "description": "Un titre avec un mot dans une boîte de couleur, un objet 3D et trois bulles qui expliquent.",
+  "champs": [
+    {
+      "cle": "titre",
+      "label": "Titre",
+      "defaut": "3 clés du *succès*"
+    },
+    {
+      "cle": "b1",
+      "label": "Bulle 1",
+      "defaut": "Contenu régulier"
+    },
+    {
+      "cle": "b2",
+      "label": "Bulle 2",
+      "defaut": "Positionnement clair"
+    },
+    {
+      "cle": "b3",
+      "label": "Bulle 3",
+      "defaut": "Décisions par les données"
+    },
+    {
+      "cle": "objet",
+      "label": "Objet 3D",
+      "defaut": "laptop",
+      "type": "objet3d"
+    }
+  ],
+  "spec": {
+    "layout": "etiquettes",
+    "platform": "portrait_post",
+    "style_slug": "editorial",
+    "title": "{{titre}}",
+    "etiquettes": [
+      "{{b1}}",
+      "{{b2}}",
+      "{{b3}}"
+    ],
+    "objet3d": "{{objet}}"
+  }
+}

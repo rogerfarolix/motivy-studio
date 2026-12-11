@@ -1,0 +1,53 @@
+{
+  "id": "trio-acronymes",
+  "nom": "Trio d'acronymes",
+  "type": "visuel",
+  "auteur": "Motivy",
+  "description": "Affiche carrée ou portrait : trois sigles en haut, un grand objet 3D au centre, une phrase de conclusion.",
+  "champs": [
+    {
+      "cle": "a",
+      "label": "Sigle 1 | légende",
+      "defaut": "AEO|Answer engine optimization"
+    },
+    {
+      "cle": "b",
+      "label": "Sigle 2 | légende",
+      "defaut": "GEO|Generative engine optimization"
+    },
+    {
+      "cle": "c",
+      "label": "Sigle 3 | légende",
+      "defaut": "SEO|Search engine optimization"
+    },
+    {
+      "cle": "accroche",
+      "label": "Accroche",
+      "defaut": "Des stratégies différentes."
+    },
+    {
+      "cle": "objectif",
+      "label": "Objectif",
+      "defaut": "Un seul *objectif*."
+    },
+    {
+      "cle": "objet",
+      "label": "Objet 3D",
+      "defaut": "puzzle piece",
+      "type": "objet3d"
+    }
+  ],
+  "spec": {
+    "layout": "trio",
+    "platform": "portrait_post",
+    "style_slug": "editorial",
+    "title": "{{objectif}}",
+    "subtitle": "{{accroche}}",
+    "cards": [
+      "{{a}}",
+      "{{b}}",
+      "{{c}}"
+    ],
+    "objet3d": "{{objet}}"
+  }
+}
