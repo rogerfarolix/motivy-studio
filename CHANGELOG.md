@@ -6,7 +6,7 @@ une correction, le deuxième pour une nouveauté, le premier pour un changement 
 
 L'application te prévient au démarrage quand une nouvelle version est publiée, et la met à jour en un clic.
 
-## Non publié
+## [0.4.0] - 2026-12-12
 
 ### Sécurité
 - Modèles importés : plus aucun chemin de fichier accepté (ni dans la demande de rendu, ni dans les valeurs par défaut). L'image d'un visuel ne peut être qu'un champ à remplir (`{{photo}}`) : un modèle partagé ne peut plus copier dans le rendu une image de ton ordinateur.
