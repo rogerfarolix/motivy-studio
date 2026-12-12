@@ -6,7 +6,7 @@ une correction, le deuxième pour une nouveauté, le premier pour un changement 
 
 L'application te prévient au démarrage quand une nouvelle version est publiée, et la met à jour en un clic.
 
-## Non publié
+## [0.5.0] - 2026-12-12
 
 ### Ajouté
 - Format YouTube 16:9 : `motivy_create_video_project` avec `format: "16:9"` (ou le choix du format dans l'application) monte en 1920 x 1080 avec le calque `parole_overlay_169.html`, généré depuis le calque vertical (mêmes scènes, positions adaptées à l'écran large, sous-titres à hauteur des yeux à côté du visage, en bas pendant les plans plein écran). `calque_169.py --verrou` le régénère, `test_calque_169.py` donne un aperçu de chaque scène sans rendu.
