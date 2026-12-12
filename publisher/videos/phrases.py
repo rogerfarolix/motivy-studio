@@ -78,18 +78,17 @@ for s, e in phr:
         if cfg.get('transcription') == 'local' or not key:
             import stt
             old[k] = stt.transcrire(buf, 'Euh, hmm, je... je reprends. ' + face.get('vocabulaire', ''), mots=False)['text']
-            out.append(dict(de=round(s, 2), a=round(e, 2), texte=old[k]))
-            continue
-        import time
-        for essai in range(8):  # limite de débit Groq : on attend et on réessaie
-            r = httpx.post('https://api.groq.com/openai/v1/audio/transcriptions', headers={'Authorization': 'Bearer ' + key},
-                           files={'file': ('p.wav', buf.read_bytes(), 'audio/wav')},
-                           data={'model': 'whisper-large-v3', 'language': 'fr', 'temperature': '0',
-                                 'prompt': 'Euh, hmm, je... je reprends. ' + face.get('vocabulaire', '')}, timeout=120)
-            if r.status_code == 200:
-                break
-            time.sleep(min(30, float(r.headers.get('retry-after', 3 * (essai + 1)))))
-        old[k] = r.json().get('text', '').strip() if r.status_code == 200 else ''
+        else:
+            import time
+            for essai in range(8):  # limite de débit Groq : on attend et on réessaie
+                r = httpx.post('https://api.groq.com/openai/v1/audio/transcriptions', headers={'Authorization': 'Bearer ' + key},
+                               files={'file': ('p.wav', buf.read_bytes(), 'audio/wav')},
+                               data={'model': 'whisper-large-v3', 'language': 'fr', 'temperature': '0',
+                                     'prompt': 'Euh, hmm, je... je reprends. ' + face.get('vocabulaire', '')}, timeout=120)
+                if r.status_code == 200:
+                    break
+                time.sleep(min(30, float(r.headers.get('retry-after', 3 * (essai + 1)))))
+            old[k] = r.json().get('text', '').strip() if r.status_code == 200 else ''
     out.append(dict(de=round(s, 2), a=round(e, 2), texte=old[k]))
 cache.write_text(json.dumps(out, ensure_ascii=False, indent=0), encoding='utf-8')
 for i, p in enumerate(out):

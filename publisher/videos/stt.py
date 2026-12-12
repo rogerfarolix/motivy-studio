@@ -1,13 +1,18 @@
 """Transcription locale (faster-whisper, modèle large-v3-turbo, processeur), au même format que l'API Groq :
 {'text': ..., 'words': [{'word', 'start', 'end'}]}. Utilisée quand Groq est indisponible (clé refusée le 22/11/2026)
 ou quand le projet demande "transcription": "local". Le modèle (~1,6 Go) est téléchargé au premier appel."""
+import os
+import sys
 from functools import lru_cache
 
 
 @lru_cache(maxsize=1)
 def _model():
     from faster_whisper import WhisperModel
-    return WhisperModel('large-v3-turbo', device='cpu', compute_type='int8')
+    modele = os.environ.get('MOTIVY_WHISPER_MODEL') or 'large-v3-turbo'
+    print(f'Chargement de Whisper ({modele}). Le premier téléchargement peut prendre du temps.',
+          file=sys.stderr, flush=True)
+    return WhisperModel(modele, device='cpu', compute_type='int8')
 
 
 def _audio(chemin):

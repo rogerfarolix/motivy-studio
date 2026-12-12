@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
@@ -9,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import workspace
+from . import config, workspace
 
 from . import version as _version
 app = FastAPI(title="Motivy", version=_version.actuelle())
@@ -22,7 +23,9 @@ from fastapi.responses import JSONResponse
 
 API_TOKEN = _secrets.token_urlsafe(32)
 workspace.TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
-workspace.TOKEN_FILE.write_text(API_TOKEN, encoding="utf-8")
+with NamedTemporaryFile(mode="w", encoding="utf-8", dir=workspace.TOKEN_FILE.parent, delete=False) as fichier:
+    fichier.write(API_TOKEN)
+Path(fichier.name).replace(workspace.TOKEN_FILE)
 
 
 @app.middleware("http")
@@ -85,7 +88,7 @@ class RunStepsPayload(BaseModel):
 class RenderVisualPayload(BaseModel):
     title: str = Field(..., min_length=1, max_length=160)
     subtitle: str = ""
-    style_slug: str = "amber_studio"
+    style_slug: str = "editorial"
     platform: str = "portrait_post"
     layout: str = "classic"
     cards: list[str] | None = None
@@ -97,6 +100,12 @@ class RenderVisualPayload(BaseModel):
     brand_name: str = ""
     brand_title: str = ""
     signature: str = ""
+    cta: str = ""
+    tags: list[str] | None = None
+    objet3d: str = ""
+    image: str = ""
+    contacts: list[str] | None = None
+    etiquettes: list[str] | None = None
     qr: bool = False
     outline: str | None = "marker"
 
@@ -117,7 +126,7 @@ class ProbePayload(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "motivy-desktop-engine"}
+    return {"ok": True, "service": "motivy-desktop-engine", "deb": config.PAQUET_DEB}
 
 
 @app.get("/api/desktop/overview")
@@ -144,11 +153,91 @@ class ProfilPayload(BaseModel):
     guide: str = Field("", max_length=40000)
 
 
+class PolicePayload(BaseModel):
+    role: str = Field(..., max_length=20)
+    fichier: str = Field("", max_length=120)
+    donnees_base64: str = Field("", max_length=22_000_000)
+    chemin: str = Field("", max_length=1000)
+
+
+@app.post("/api/desktop/profils/{nom}/polices")
+def api_police(nom: str, payload: PolicePayload):
+    import base64 as _b64
+    from . import profils
+    try:
+        contenu = _b64.b64decode(payload.donnees_base64) if payload.donnees_base64 else None
+        return profils.ajouter_police(nom, payload.role, source=payload.chemin or None, contenu=contenu, fichier=payload.fichier)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/desktop/profils/{nom}/logo")
+def api_logo(nom: str, payload: PolicePayload):
+    import base64 as _b64
+    from . import profils
+    try:
+        contenu = _b64.b64decode(payload.donnees_base64) if payload.donnees_base64 else None
+        return profils.ajouter_logo(nom, source=payload.chemin or None, contenu=contenu, fichier=payload.fichier)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.delete("/api/desktop/profils/{nom}/polices/{role}")
+def api_police_retirer(nom: str, role: str):
+    from . import profils
+    try:
+        return profils.retirer_police(nom, role)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+class RenduModelePayload(BaseModel):
+    valeurs: dict[str, str] = Field(default_factory=dict)
+    prefix: str | None = Field(None, max_length=60)
+
+
+class ImportModelePayload(BaseModel):
+    contenu: str = Field(..., max_length=80_000)
+
+
+@app.get("/api/desktop/modeles")
+def api_modeles():
+    from . import modeles
+    return modeles.lister()
+
+
+@app.post("/api/desktop/modeles/{mid}/rendu")
+def api_modele_rendu(mid: str, payload: RenduModelePayload):
+    try:
+        return workspace.render_template(mid, payload.valeurs, payload.prefix)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/desktop/modeles/importer")
+def api_modele_importer(payload: ImportModelePayload):
+    from . import modeles
+    try:
+        return modeles.importer(payload.contenu)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.delete("/api/desktop/modeles/{mid}")
+def api_modele_supprimer(mid: str):
+    from . import modeles
+    try:
+        modeles.supprimer(mid)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True}
+
+
 @app.get("/api/desktop/config")
 def api_config():
     from . import config, profils
     c = config.lire()
-    return {"config": c, "profils": [x["nom"] for x in profils.lister()], "secrets": config.secrets_presents(),
+    return {"config": c, "profils": [x["nom"] for x in profils.lister()], "profils_detail": {x["nom"]: {"polices": x["profil"].get("polices", {})} for x in profils.lister()}, "secrets": config.secrets_presents(),
             "accueil_fait": bool(c.get("nom") and c.get("profil")), "avatar": str(config.DOSSIER / "avatar" / "photo.png")}
 
 

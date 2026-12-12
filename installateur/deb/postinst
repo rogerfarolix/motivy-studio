@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+# Prépare Python et Chromium pendant l'installation, pour que l'icône ouvre l'application sans rien télécharger.
+if [ "$1" = configure ]; then
+    if ! /usr/bin/python3 /usr/lib/motivy-studio/python/preparer_linux.py --systeme; then
+        echo "Motivy Studio : le moteur n'a pas pu être préparé (réseau ?)." >&2
+        echo "Il sera préparé au premier lancement, ou maintenant avec :" >&2
+        echo "  sudo python3 /usr/lib/motivy-studio/python/preparer_linux.py --systeme" >&2
+    fi
+    command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications || true
+    command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t /usr/share/icons/hicolor || true
+fi
+exit 0

@@ -1,6 +1,7 @@
 """Vérifie la découpe sur le son seul, avant tout rendu vidéo.
-Usage : python publisher/videos/verif_son.py <projet.json>
-Assemble les segments gardés (avec la vitesse), mesure les pauses qui restent et retranscrit par tranches de 30 s
+Usage : python publisher/videos/verif_son.py <projet.json> [rendu.mp4]
+Analyse le son du rendu fourni, ou assemble les segments gardés avant le rendu.
+Mesure les pauses qui restent et retranscrit par tranches de 30 s
 (sur un long fichier, Whisper saute ou fusionne des mots)."""
 import json
 import subprocess
@@ -17,15 +18,20 @@ import face_edit as fe
 
 cfg = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
 work = Path(cfg['travail'])
-face = dict(cfg['face'])
-rng = cfg['parties'][0]['face']
-c = dict(face, debut=rng[0], fin=rng[1])
-segs = fe.keep_segments(c, fe.silences(c, work), fe.probe(c['source']))
-v = face.get('vitesse', 1.0)
-fc = ''.join(f'[0:a]atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS[s{i}];' for i, (a, b, _) in enumerate(segs))
-fc += ''.join(f'[s{i}]' for i in range(len(segs))) + f'concat=n={len(segs)}:v=0:a=1,atempo={v}[o]'
 out = work / 'verif.wav'
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(work / 'voix.wav'), '-filter_complex', fc, '-map', '[o]',
+if len(sys.argv) > 2:
+    source, options = sys.argv[2], ['-map', '0:a:0']
+    origine = 'audio exporté'
+else:
+    rng = cfg['parties'][0]['face']
+    c = dict(cfg['face'], debut=rng[0], fin=rng[1])
+    segs = fe.keep_segments(c, fe.silences(c, work), fe.probe(c['source']))
+    v = c.get('vitesse', 1.0)
+    fc = ''.join(f'[0:a]atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS[s{i}];' for i, (a, b, _) in enumerate(segs))
+    fc += ''.join(f'[s{i}]' for i in range(len(segs))) + f'concat=n={len(segs)}:v=0:a=1,atempo={v}[o]'
+    source, options = str(work / 'voix.wav'), ['-filter_complex', fc, '-map', '[o]']
+    origine = f'{len(segs)} segments'
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', source, *options,
                 '-ac', '1', '-ar', '16000', str(out)], check=True)
 w = wave.open(str(out))
 a = np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32768
@@ -39,11 +45,11 @@ for i, q in enumerate(db < -50):
         if (i - st) * 0.02 >= 0.25:
             gaps.append(round((i - st) * 0.02, 2))
         st = None
-print(f'{len(segs)} segments, {len(a) / 16000:.1f} s ; pauses de plus de 0,25 s restantes : {len(gaps)} {gaps[:12]}')
+print(f'{origine}, {len(a) / 16000:.1f} s ; pauses de plus de 0,25 s restantes : {len(gaps)} {gaps[:12]}')
 import stt as _stt
 key = _stt.cle_groq()  # sans clé : transcription locale
 textes = []
-for t0 in range(0, int(len(a) / 16000) + 1, 30):
+for t0 in range(0, (len(a) + 15999) // 16000, 30):
     seg = a[t0 * 16000:(t0 + 30) * 16000]  # tranches jointives, sans chevauchement : une répétition est réelle
     buf = work / '_v.wav'
     with wave.open(str(buf), 'wb') as o:

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'">
+<title>Motivy Studio</title>
+<style>
+  @font-face {
+    font-family: "Inter";
+    src: url("../../publisher/videos/assets/fonts/Inter.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: block;
+  }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center;
+    background: radial-gradient(circle at 12% 8%, #fff8f5 0%, #f5f1ea 45%, #efe9de 100%);
+    color: #15130f; font: 16px/1.5 "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  main { max-width: 30rem; padding: 2rem; animation: entree .5s ease both; }
+  img { width: 88px; height: 88px; margin-bottom: 1.25rem; }
+  h1 { font-size: 1.9rem; line-height: 1.15; letter-spacing: -0.025em; font-weight: 700; margin: 0 0 .5rem; }
+  p { margin: 0; color: #6b645b; }
+  .piste { width: 11rem; height: 4px; margin: 1.75rem auto 0; border-radius: 4px; background: #e2dacd; overflow: hidden; }
+  .piste::after { content: ""; display: block; width: 40%; height: 100%; border-radius: 4px; background: #ff5a36; animation: glisse 1.2s ease-in-out infinite; }
+  .patience { margin-top: 1rem; font-size: .875rem; opacity: 0; animation: apparait .6s ease 20s forwards; }
+  @keyframes entree { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes glisse { from { margin-left: -40%; } to { margin-left: 100%; } }
+  @keyframes apparait { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { main, .piste::after { animation: none; } .piste::after { margin-left: 30%; } }
+</style>
+<main>
+  <img src="../icon.png" alt="">
+  <h1>Bienvenue sur Motivy Studio</h1>
+  <p>Ouverture de ton atelier…</p>
+  <div class="piste" role="progressbar" aria-label="Ouverture en cours"></div>
+  <p class="patience">Préparation du moteur local, cela peut prendre quelques minutes la première fois.</p>
+</main>
+</html>

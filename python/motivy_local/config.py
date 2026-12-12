@@ -12,6 +12,8 @@ import tomllib
 from pathlib import Path
 
 DOSSIER = Path(os.environ.get("MOTIVY_HOME") or Path.home() / ".motivy")
+DONNEES_STUDIO = Path(os.environ["MOTIVY_DATA_DIR"]) if os.environ.get("MOTIVY_DATA_DIR") else None
+PAQUET_DEB = os.environ.get("MOTIVY_DEB") == "1"
 FICHIER = DOSSIER / "config.toml"
 
 DEFAUTS = {

@@ -31,6 +31,7 @@ from pathlib import Path
 
 from PIL import Image, ImageFilter
 from playwright.sync_api import sync_playwright
+from profil import asset
 
 ICI = Path(__file__).resolve().parent
 cfg = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
@@ -62,12 +63,12 @@ im.resize((540, round(540 * im.height / im.width))).filter(ImageFilter.GaussianB
 
 def icone(t):
     if 'icone' in t:
-        f = ICI / 'assets' / 'icones' / f'{t["icone"]}.svg'
+        f = asset('icones', f'{t["icone"]}.svg')
         if not f.exists():
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_bytes(urllib.request.urlopen(f'https://unpkg.com/lucide-static@0.460.0/icons/{t["icone"]}.svg').read())
         return f.read_text(encoding='utf-8')
-    f = ICI / 'assets' / 'logos' / f'{t["logo"]}_couleur.svg'
+    f = asset('logos', f'{t["logo"]}_couleur.svg')
     if not f.exists():  # logo dans sa VRAIE couleur de marque (Simple Icons, CC0)
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(urllib.request.urlopen(urllib.request.Request(f'https://cdn.simpleicons.org/{t["logo"]}',

@@ -18,8 +18,8 @@ from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 MOTEUR = ROOT_DIR / "publisher" / "videos"
-PROJETS = MOTEUR / "projets"
-MODELE = PROJETS / "_modele.json"  # projet vierge, copié à chaque nouveau projet
+PROJETS = (_cfg.DONNEES_STUDIO or MOTEUR) / "projets"
+MODELE = MOTEUR / "projets" / "_modele.json"
 MODE = "motion"
 ETAPES = ["analyse", "rendu", "verification", "miniature"]
 # clés qu'un agent (MCP) ou l'app peut modifier dans le projet moteur
@@ -61,6 +61,7 @@ def creer(pdir: Path, slug: str, titre: str, videos: list[Path], script: str,
         if p.get("fin"):
             p["mots"] = ["À vous", "la", "parole."]
             p["acc"] = 2
+    PROJETS.mkdir(parents=True, exist_ok=True)
     chemin_moteur(slug).write_text(json.dumps(c, ensure_ascii=False, indent=2), encoding="utf-8")
     fiche = {"name": slug, "title": titre, "style_mode": MODE, "format": "9:16", "profil": profil or _cfg.valeur("profil"),
              "takes": [{"id": str(i + 1), "file": str(v)} for i, v in enumerate(videos)],
@@ -138,7 +139,7 @@ def commandes(pdir: Path, etapes: list[str]) -> list[tuple[str, list[str] | None
     c = lire(slug)
     work = Path(c["travail"])
     work.mkdir(parents=True, exist_ok=True)
-    py = [sys.executable, "-X", "utf8"]
+    py = [sys.executable, "-u", "-X", "utf8"]
     out: list[tuple[str, list[str] | None]] = []
     etapes = [e for e in (etapes or ETAPES) if e in ETAPES]
     # même rush déjà analysé par un autre projet (prise à plusieurs vidéos) : on réutilise sa transcription
@@ -167,9 +168,10 @@ def commandes(pdir: Path, etapes: list[str]) -> list[tuple[str, list[str] | None
                                      str(work / "voix.wav")]),
                 ("analyse : phrases", py + [str(MOTEUR / "phrases.py"), projet, "auto", "0.2"]),
                 ("analyse : transcription mot à mot", py + ["-c", (
-                    "import json,sys;from pathlib import Path;sys.path.insert(0,r'%s');import face_edit as fe;"
-                    "c=json.load(open(r'%s',encoding='utf-8'));fe.transcribe(dict(c['face'],travail=c['travail']),Path(c['travail']));print('ok')"
-                    % (MOTEUR, projet))]),
+                    "import json,sys;from pathlib import Path;sys.path.insert(0,sys.argv[1]);import face_edit as fe;"
+                    "c=json.loads(Path(sys.argv[2]).read_text(encoding='utf-8'));"
+                    "fe.transcribe(c['face'],Path(c['travail']));print('ok')"
+                ), str(MOTEUR), projet]),
                 ("analyse : reprises", py + [str(MOTEUR / "reprises.py"), projet])]
     if "rendu" in etapes:
         out += [("rendu : contrôle des règles", py + [str(MOTEUR / "controle_regles.py"), projet]),

@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+
+racine="$(CDPATH= cd -- "$(dirname -- "$0")/../lib/motivy-studio" && pwd)"
+export MOTIVY_DEB=1
+export MOTIVY_DATA_DIR="${MOTIVY_DATA_DIR:-${MOTIVY_HOME:-$HOME/.motivy}/studio}"
+export MOTIVY_TOKEN_FILE="${MOTIVY_TOKEN_FILE:-$MOTIVY_DATA_DIR/api_token}"
+export MOTIVY_MCP_COMMAND="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/motivy-studio"
+if [ -d "$racine/chromium" ]; then
+    export PLAYWRIGHT_BROWSERS_PATH="$racine/chromium"
+fi
+unset ELECTRON_RUN_AS_NODE
+
+if [ "${1:-}" = --mcp ]; then
+    exec /usr/bin/python3 "$racine/python/preparer_linux.py" --mcp
+fi
+
+exec "$racine/electron/electron" --class=motivy-studio "--ozone-platform-hint=${ELECTRON_OZONE_PLATFORM_HINT:-auto}" "$racine/desktop" "$@"
