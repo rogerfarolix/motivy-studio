@@ -1,6 +1,6 @@
 {
   "name": "motivy-desktop",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Application desktop Motivy (Montage vidéo, Visuels, Carrousels, Radar) pilotable par MCP",
   "main": "main.cjs",
   "scripts": {
