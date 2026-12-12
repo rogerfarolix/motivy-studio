@@ -8,6 +8,7 @@ Ton IA (Claude Code, Antigravity ou Grok Build) pilote le montage en suivant ton
 [![Étoiles](https://img.shields.io/github/stars/rogerfarolix/motivy-studio?style=flat&label=%C3%A9toiles&color=0a0a0a)](https://github.com/rogerfarolix/motivy-studio/stargazers)
 [![Licence Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-872323)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0a0a0a)
+![Linux](https://img.shields.io/badge/Linux-deb%20%7C%20rpm%20%7C%20AppImage-0a0a0a)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-0a0a0a)
 ![MCP](https://img.shields.io/badge/MCP-Claude%20Code%20%7C%20Antigravity%20%7C%20Grok%20Build-f3a48e)
 
@@ -17,7 +18,7 @@ Site : [motivy.nealix.org](https://motivy.nealix.org) · [Journal des versions](
 ça aide d'autres créateurs à le trouver.**
 
 *English: Motivy is an open source, local-first video editing toolkit for talking-head creators, driven by your own
-AI assistant through MCP. Docs are in French for now.*
+AI assistant through MCP. [Read the English README](README.en.md).*
 
 <img src="docs/images/demo_app.gif" alt="L'application Motivy : premier lancement, tableau de bord, réception d'une vidéo par QR code, thème sombre" width="800">
 
@@ -37,7 +38,9 @@ choisit les images phrase par phrase, te montre son plan, puis demande à Motivy
 | Étape | Ce que fait Motivy |
 |---|---|
 | Réception | un lien et un QR code sur ton Wi-Fi pour envoyer la vidéo du téléphone au PC, sans câble ni cloud |
-| Coupes | retire les blancs et repère les phrases que tu as relues ou recommencées |
+| Formats | vertical 9:16 (TikTok, Reels, Shorts) ou YouTube 16:9, avec les mêmes scènes animées |
+| Coupes | retire les blancs et repère les phrases que tu as relues ou recommencées, même une reprise d'un ou deux mots |
+| Voix | traitement adapté à une voix captée de loin, et passages un peu accélérés dans les pauses pour un débit naturel |
 | Sous-titres | transcription locale (Whisper), texte placé sous le menton, à distance des bords |
 | Illustrations | vrais plans vidéo, captures de sites, icônes 3D, emojis animés, scènes animées |
 | Décor | flou de l'arrière-plan en local, toi et ton micro restez nets |
@@ -254,13 +257,22 @@ ou un modèle CTranslate2 déjà téléchargé, lance Motivy avec `MOTIVY_WHISPE
 ou indique le chemin absolu du dossier du modèle à la place de `base`.
 Le mode léger utilise une position fixe par défaut pour les sous-titres et désactive le flou du décor.
 
+## Essayer sans filmer
+
+Le [projet d'exemple](exemple/README.md) télécharge un rush de 38 secondes et le monte en YouTube 16:9 sur ton PC :
+coupes, voix lointaine, reprise retirée, sous-titres et scènes animées.
+
+```bash
+python scripts/exemple.py
+```
+
 ## Premiers pas
 
 1. Ouvre Motivy. L'écran d'accueil te demande ton nom, ton style et le dossier où arrivent les vidéos, puis vérifie
    que ton IA est branchée.
 2. Crée ton profil : dans Claude Code, Antigravity ou Grok Build, dis « crée mon profil Motivy ». L'IA te pose une dizaine de
    questions, ou analyse 2 ou 3 vidéos que tu aimes. En ligne de commande : `python -m motivy_local.profils creer`.
-3. Tourne ta vidéo : vertical, une seule prise, avec ton téléprompteur.
+3. Tourne ta vidéo : en vertical pour les réseaux, à l'horizontale pour YouTube, une seule prise, avec ton téléprompteur.
 4. Envoie-la : bouton « Depuis le téléphone » dans l'onglet Montage vidéo, puis scanne le QR code.
 5. Demande à ton IA : « monte la vidéo que je viens d'envoyer, voici mon script ». Elle te montre quelles images
    elle prévoit et à quel moment, avant de lancer le rendu.
@@ -347,7 +359,7 @@ Tes vidéos ne sont jamais supprimées.
   `PYTHONPATH=python python/venv/bin/python -m motivy_local.radar scanner`. La commande `planifier`
   utilise le planificateur Windows.
 - macOS reste à valider.
-- Motivy est pensé pour la vidéo verticale face caméra (TikTok, Reels, Shorts).
+- Motivy est pensé pour la vidéo face caméra : verticale (TikTok, Reels, Shorts) ou YouTube 16:9.
 - Le rendu demande une machine correcte : compte 30 minutes à 1 heure pour 3 minutes de vidéo avec le flou du décor.
   Sur un petit PC, le mode léger est conseillé.
 

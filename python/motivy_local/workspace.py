@@ -176,7 +176,7 @@ def _project_status(proj_dir: Path) -> dict[str, Any]:
                                if j["slug"] == proj_dir.name and j["status"] == "running"), None)
         cm = motion.chemin_moteur(proj_dir.name)
         base = {"slug": proj_dir.name, "name": data.get("title") or proj_dir.name, "style_mode": motion.MODE,
-                "sfx_level": "sobre", "format": "9:16", "look": "motion", "palette": "nb", "takes": data.get("takes", []),
+                "sfx_level": "sobre", "format": data.get("format", "9:16"), "look": "motion", "palette": "nb", "takes": data.get("takes", []),
                 "assets_photos": [], "voiceover_audio": None, "music_file": None, "script": data.get("script", ""),
                 "has_scenes": False, "preview_ready": False, "active_job": active_job,
                 "updated_at": max(proj_file.stat().st_mtime, cm.stat().st_mtime if cm.exists() else 0)}
@@ -343,7 +343,7 @@ def create_video_project(
     (pdir / "rendus").mkdir(exist_ok=True)
 
     if style_mode == motion.MODE:
-        motion.creer(pdir, base_slug, name, resolved_paths, script, plage)
+        motion.creer(pdir, base_slug, name, resolved_paths, script, plage, fmt=fmt)
         emit_event("project_updated", {"slug": base_slug})
         return get_project(base_slug)
 

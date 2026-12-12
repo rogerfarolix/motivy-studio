@@ -135,6 +135,32 @@ if tr.exists():
         if w['end'] - w['start'] > 0.8 and W[j + 1]['start'] - w['end'] < 0.15:
             zones.append((w['start'] - 1.0, W[j + 1]['end'] + 0.5, 'mot étiré', f"« {w['word'].strip()} » {w['end'] - w['start']:.1f} s"))
 
+# 4. faux départs : DANS un même mot (ou entre deux mots collés), parole, silence >= 0,2 s, parole.
+#    Whisper écrit le mot une fois et l'étire : « intégrer les diffé-… différents », « un vé-… un véritable ».
+if tr.exists() and cfg.get('face', {}).get('source'):
+    import numpy as np
+    src = cfg['face']['source']
+    pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-vn', '-ac', '1', '-ar', '16000', '-f', 's16le', '-'],
+                         capture_output=True).stdout
+    x = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
+    hop = 800  # 50 ms
+    db = 20 * np.log10(np.sqrt(np.array([np.mean(x[i:i + hop] ** 2) for i in range(0, len(x) - hop, hop)])) + 1e-9)
+    parle = db > -45
+    for j, w in enumerate(W[:-1]):
+        a0, a1 = w['start'], w['end']
+        if a1 - a0 < 0.6:  # seul un mot étiré peut cacher un faux départ
+            continue
+        seg = parle[int(a0 / .05):int(a1 / .05) + 1]
+        # cherche parole -> trou >= 4 cases (0,2 s) -> parole, à l'intérieur de la portée du mot
+        k, n_trou, vu_parole = 0, 0, False
+        for v in seg:
+            if v:
+                if vu_parole and n_trou >= 4:
+                    zones.append((a0 - 1.0, a1 + 1.0, 'faux départ', f"« {w['word'].strip()} » : silence de {n_trou * .05:.2f} s dans le mot"))
+                    break
+                vu_parole, n_trou = True, 0
+            elif vu_parole:
+                n_trou += 1
 plages = [p['face'] for p in cfg.get('parties', []) if isinstance(p.get('face'), list)]
 if plages:  # prise à plusieurs vidéos : seulement les alertes de la plage de CE projet
     zones = [z for z in zones if any(z[0] < b and a < z[1] for a, b in plages)]

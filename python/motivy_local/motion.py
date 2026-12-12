@@ -23,7 +23,7 @@ MODELE = MOTEUR / "projets" / "_modele.json"
 MODE = "motion"
 ETAPES = ["analyse", "rendu", "verification", "miniature"]
 # clés qu'un agent (MCP) ou l'app peut modifier dans le projet moteur
-CLES = {"script", "parties", "medias", "corrections"}
+CLES = {"script", "parties", "medias", "corrections", "voix_filtre"}
 CLES_FACE = {"supprimer", "miroir", "visage", "corrections", "zoom", "seuil_db", "pause_min", "garde", "vitesse", "flou_fond"}
 
 
@@ -32,8 +32,11 @@ def chemin_moteur(slug: str) -> Path:
 
 
 def creer(pdir: Path, slug: str, titre: str, videos: list[Path], script: str,
-          plage: list[float] | None = None, profil: str = "") -> dict[str, Any]:
-    """plage = [début, fin] en secondes : une prise qui contient plusieurs vidéos (une par projet)."""
+          plage: list[float] | None = None, profil: str = "", fmt: str = "9:16") -> dict[str, Any]:
+    """plage = [début, fin] en secondes : une prise qui contient plusieurs vidéos (une par projet).
+    fmt = "9:16" (Reels, TikTok, Shorts) ou "16:9" (YouTube : calque parole_overlay_169.html, 1920 x 1080)."""
+    if fmt not in ("9:16", "16:9"):
+        raise ValueError("Format : « 9:16 » ou « 16:9 ».")
     if not videos:
         raise ValueError("Le mode Motion demande une vidéo face caméra.")
     src = videos[0]
@@ -50,6 +53,9 @@ def creer(pdir: Path, slug: str, titre: str, videos: list[Path], script: str,
     c["profil"] = profil or _cfg.valeur("profil")  # style du créateur (profils/<nom>) : couleurs, sous-titres, règles
     c["face"]["corrections"] = {}
     c["face"]["visage"] = [540, 800]  # centre par défaut : l'agent le règle sur une image du rush
+    if fmt == "16:9":
+        c["format"], c["calque"] = "16:9", "parole_overlay_169.html"
+        c["face"]["visage"] = [960, 400]
     c["travail"] = str(pdir / "work").replace("\\", "/")
     c["sortie"] = str(pdir / "rendus" / f"{slug}.mp4").replace("\\", "/")
     c["script"] = script
@@ -63,7 +69,7 @@ def creer(pdir: Path, slug: str, titre: str, videos: list[Path], script: str,
             p["acc"] = 2
     PROJETS.mkdir(parents=True, exist_ok=True)
     chemin_moteur(slug).write_text(json.dumps(c, ensure_ascii=False, indent=2), encoding="utf-8")
-    fiche = {"name": slug, "title": titre, "style_mode": MODE, "format": "9:16", "profil": profil or _cfg.valeur("profil"),
+    fiche = {"name": slug, "title": titre, "style_mode": MODE, "format": fmt, "profil": profil or _cfg.valeur("profil"),
              "takes": [{"id": str(i + 1), "file": str(v)} for i, v in enumerate(videos)],
              "script": script, "projet_moteur": str(chemin_moteur(slug))}
     (pdir / "projet.json").write_text(json.dumps(fiche, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -1,0 +1,31 @@
+{
+  "nom": "Exemple",
+  "signature": "",
+  "couleurs": {
+    "principale": "#872323",
+    "accent": "#f3a48e",
+    "fond": "#ffffff",
+    "sombre": "#0a0a0a",
+    "halo": "rgba(135,35,35,.10)"
+  },
+  "sous_titres": {
+    "style": "cote",
+    "y": null
+  },
+  "visage": {
+    "rapport_tete": 1.45
+  },
+  "regles": {
+    "oblique": false,
+    "zoom_max": 1.26,
+    "emojis_max": 5,
+    "habillage_max_s": 10,
+    "habillage_max_part": 0.5,
+    "scenes_icones_max": 1,
+    "plans_reels_min": 0
+  },
+  "flou_fond": "auto",
+  "sons": "externe",
+  "avatar": "avatar",
+  "voix": "douce"
+}

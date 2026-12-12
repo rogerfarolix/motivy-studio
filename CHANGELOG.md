@@ -6,6 +6,24 @@ une correction, le deuxième pour une nouveauté, le premier pour un changement 
 
 L'application te prévient au démarrage quand une nouvelle version est publiée, et la met à jour en un clic.
 
+## Non publié
+
+### Ajouté
+- Format YouTube 16:9 : `motivy_create_video_project` avec `format: "16:9"` (ou le choix du format dans l'application) monte en 1920 x 1080 avec le calque `parole_overlay_169.html`, généré depuis le calque vertical (mêmes scènes, positions adaptées à l'écran large, sous-titres à hauteur des yeux à côté du visage, en bas pendant les plans plein écran). `calque_169.py --verrou` le régénère, `test_calque_169.py` donne un aperçu de chaque scène sans rendu.
+- Voix « douce » (`voix_filtre: "douce"`) pour une voix captée de loin : pas de réduction de bruit qui hache la voix, compression légère, niveau mesuré.
+- Accélération de passages choisis (`accelerer` dans une partie, 1.00 à 1.10) : la vitesse ne change que dans les pauses, jamais au milieu d'une phrase.
+- Détection des faux départs : un silence au milieu d'un mot étiré signale une reprise cachée (`reprises.py`). Le guide explique comment trouver les reprises d'un ou deux mots, que la transcription du rush entier efface.
+- Projet d'exemple : `python scripts/exemple.py` télécharge un rush brut de 38 secondes et le monte en 16:9 (profil `exemple`), pour essayer sans filmer.
+- README en anglais (`README.en.md`).
+
+### Corrigé
+- Le cache des morceaux face caméra dépend aussi des réglages de pauses et des silences mesurés : changer `pause_min` ou `garde` ne réutilise plus un ancien morceau (son décalé de plusieurs secondes).
+- Un verrou empêche deux rendus simultanés du même projet (vidéo corrompue).
+- L'application affiche le vrai format d'un projet (il était toujours indiqué 9:16).
+
+### Documentation
+- Feuille de route à jour : Linux, profil complet, modèles et 16:9 sont en place.
+
 ## [0.4.0] - 2026-12-12
 
 ### Sécurité

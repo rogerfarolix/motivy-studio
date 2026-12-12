@@ -1,0 +1,104 @@
+{
+  "format": "16:9",
+  "calque": "parole_overlay_169.html",
+  "profil": "exemple",
+  "sous_titres": "cote",
+  "voix_filtre": "douce",
+  "transcription": "local",
+  "sons": "externe",
+  "travail": "",
+  "sortie": "",
+  "script": "Ne prospectez pas le ventre vide, c'est probablement le meilleur conseil qu'on m'a donné cette année. Je vous explique. Quand vous prospectez parce que vous avez absolument besoin d'argent, vous n'êtes plus vraiment en position de choisir. Vous acceptez des missions qui ne vous arrangent pas, des tarifs qui ne vous correspondent pas, des clients compliqués, des délais irréalistes. Bref, vous acceptez presque tout juste parce que vous avez besoin de faire entrer de l'argent. Construisez votre pipeline quand tout va bien, pas quand vous êtes déjà à sec. Et n'oubliez pas que la meilleure position pour négocier, c'est de ne pas être obligé d'accepter.",
+  "face": {
+    "source": "",
+    "miroir": false,
+    "seuil_db": "auto",
+    "vitesse": 1.0,
+    "zoom": [
+      1.12,
+      1.26
+    ],
+    "visage": [
+      950,
+      340
+    ],
+    "pause_min": 0.35,
+    "garde": [
+      0.22,
+      0.32
+    ],
+    "transcription": "local",
+    "flou_fond": "auto",
+    "max_chars_cote": 24,
+    "mots_par_groupe": 4,
+    "vocabulaire": "prospectez, pipeline, freelance.",
+    "supprimer": [
+      [
+        35.05,
+        36.2
+      ]
+    ],
+    "corrections": {
+      "prospecter@1.4": "prospectez",
+      "vendre": "ventre"
+    }
+  },
+  "parties": [
+    {
+      "face": [
+        0.0,
+        38.6
+      ],
+      "evenements": [
+        {
+          "type": "derriere",
+          "de": "Ne",
+          "a": "vide",
+          "texte": "VENTRE VIDE"
+        },
+        {
+          "type": "maquette",
+          "scene": "interdit",
+          "de": "Vous acceptez des missions",
+          "a": "irréalistes",
+          "tag": "Le ventre vide",
+          "titre": "Vous acceptez <em>tout</em>",
+          "icone3d": "prohibited",
+          "caractere": "2022",
+          "mots": [
+            "Missions qui ne vous arrangent pas",
+            "Tarifs trop bas",
+            "Clients compliqués",
+            "Délais irréalistes"
+          ]
+        },
+        {
+          "type": "emoji",
+          "de": "Bref",
+          "a": "argent",
+          "emoji": "1f625"
+        },
+        {
+          "type": "derriere",
+          "de": "Construisez",
+          "a": "sec",
+          "texte": "PIPELINE"
+        },
+        {
+          "type": "emoji",
+          "de": "la meilleure position",
+          "a": "accepter",
+          "emoji": "1f4a1"
+        }
+      ],
+      "accelerer": [
+        [
+          "Vous acceptez des missions",
+          "irréalistes",
+          1.05
+        ]
+      ]
+    }
+  ],
+  "medias": {}
+}

@@ -148,6 +148,16 @@ class MotivyLocalTests(unittest.TestCase):
                 textes = " ".join(" ".join(c) for _, c in cmds)
                 for outil in ("phrases.py", "reprises.py", "controle_regles.py", "tuto_vertical.py", "verif_livrable.py"):
                     self.assertIn(outil, textes)
+                self.assertEqual(cfg["calque"], "parole_overlay.html")
+                # format YouTube : calque 16:9, visage au centre de l'écran large
+                yt = workspace.create_video_project(name="Test youtube", video_paths=[str(rush)], fmt="16:9",
+                                                    style_mode="motion", script="Bonjour.")
+                self.assertEqual(yt["format"], "16:9")
+                self.assertEqual(yt["config"]["format"], "16:9")
+                self.assertEqual(yt["config"]["calque"], "parole_overlay_169.html")
+                self.assertTrue((motion.MOTEUR / "parole_overlay_169.html").exists())
+                workspace.update_video_config(yt["slug"], {"voix_filtre": "douce"})
+                self.assertEqual(workspace.get_project(yt["slug"])["config"]["voix_filtre"], "douce")
             finally:
                 workspace.VIDEOS_DIR, motion.PROJETS = orig_videos, orig_projets
 

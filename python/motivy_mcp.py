@@ -43,9 +43,9 @@ TOOLS: list[dict[str, Any]] = [
                 "video_paths": {"type": "array", "items": {"type": "string"}, "description": "Chemins absolus des vidéos filmées sur le PC"},
                 "plage": {"type": "array", "items": {"type": "number"}, "description": "[début, fin] en secondes : quand une prise contient plusieurs vidéos (un projet par sujet, même rush)"},
                 "style_mode": {"type": "string", "enum": ["motion"], "default": "motion",
-                               "description": "motion = moteur VALIDÉ de Roger (reprises, mots derrière la tête, emojis, icônes, captures web). Suivre publisher/videos/GUIDE_MONTAGE_AGENT.md."},
+                               "description": "motion = moteur validé (reprises, mots derrière la tête, emojis, icônes, captures web). Suivre publisher/videos/GUIDE_MONTAGE_AGENT.md."},
                 "sfx_level": {"type": "string", "enum": ["sobre", "equilibre", "dynamique"], "default": "sobre"},
-                "format": {"type": "string", "enum": ["9:16", "16:9"], "default": "9:16"},
+                "format": {"type": "string", "enum": ["9:16", "16:9"], "default": "9:16", "description": "9:16 vertical (TikTok, Reels, Shorts) ou 16:9 YouTube (calque parole_overlay_169.html)"},
                 "script": {"type": "string", "description": "Script parlé de référence"},
                 "palette": {"type": "string", "enum": ["orange", "roger", "codebox"], "default": "orange"},
                 "look": {"type": "string", "enum": ["cinema", "net", "film", "sombre", "lumineux", "naturel"], "default": "cinema"},
@@ -91,7 +91,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "motivy_update_video_config",
-        "description": "Met à jour le projet. Mode motion : patch du projet moteur (publisher/videos/projets/<slug>.json) avec les clés script, parties (évènements du plan), medias, face {supprimer, miroir, visage, corrections}. Autres modes : projet.json (blocks, exclude, fix, look, palette, blur, music, script, cams, cam_order).",
+        "description": "Met à jour le projet. Mode motion : patch du projet moteur (publisher/videos/projets/<slug>.json) avec les clés script, parties (évènements du plan ; « accelerer »: [[mots de début, mots de fin, 1.05]] dans une partie pour un débit plus vif, vitesse 1.00 à 1.10), medias, voix_filtre (« pro » micro proche, « douce » voix captée de loin), face {supprimer, miroir, visage, corrections, pause_min, garde, seuil_db}. Autres modes : projet.json (blocks, exclude, fix, look, palette, blur, music, script, cams, cam_order).",
         "inputSchema": {
             "type": "object",
             "properties": {

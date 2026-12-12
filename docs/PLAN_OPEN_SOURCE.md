@@ -15,27 +15,32 @@ Les changements de chaque version sont dans le [journal des versions](../CHANGEL
 | Petites machines | Mode léger : pas de flou du décor, rendu plus rapide |
 | Licence | Apache 2.0 |
 
-## En place (version 0.2.0)
+## En place (version 0.5.0)
 
-- Moteur de montage face caméra : coupes des blancs et des reprises, sous-titres, flou du décor, vrais plans, icônes
-  3D, emojis animés, scènes motion, vrais sons, contrôle des règles du profil avant le rendu.
-- Profil créateur (`profil.json` et guide de plans), créé en discutant avec l'IA.
+- Moteur de montage face caméra, en vertical 9:16 et en YouTube 16:9 : coupes des blancs et des reprises (même d'un
+  ou deux mots), sous-titres, flou du décor, vrais plans, icônes 3D, emojis animés, scènes motion, vrais sons,
+  contrôle des règles du profil avant le rendu.
+- Voix : traitement « pro » pour un micro proche, « douce » pour une voix captée de loin, accélération de passages
+  choisis, toujours dans les pauses.
+- Profil créateur (`profil.json` et guide de plans) : couleurs claires et sombres, polices, logo, consignes, créé en
+  discutant avec l'IA, dans l'application ou en ligne de commande.
+- Visuels et carrousels reliés au profil, design éditorial, modèles réutilisables qu'on exporte et qu'on importe.
 - Serveur MCP et skill de montage, branchés automatiquement sur Claude Code, Antigravity et Grok Build.
 - Application de bureau : écran d'accueil au premier lancement, réception des vidéos du téléphone par QR code,
-  suivi des montages, thèmes clair et sombre.
+  suivi des montages, modèles, thèmes clair et sombre.
 - Radar des créateurs suivis (RSS YouTube, yt-dlp pour les autres réseaux) avec alerte Discord.
-- Installateur Windows, mise à jour en un clic depuis l'application, désinstallation.
+- Windows (installateur, mise à jour en un clic) et Linux (deb, rpm, AppImage, archive portable, PC et ARM 64 bits).
+- Projet d'exemple pour essayer sans filmer, README en anglais.
 
 ## Prochaines étapes
 
 | Sujet | Détail |
 |---|---|
-| Visuels et carrousels | Les relier au profil créateur (couleurs, police, avatar) et retirer la mention « bêta » |
 | Prompts photo | À partir d'une photo du créateur, produire des prompts à coller dans ChatGPT ou Gemini (poses, décors, expressions pour l'avatar) |
-| Projet d'exemple | Un rush court avec son script et le rendu attendu, pour essayer Motivy sans filmer |
 | Tests | Intégration continue du moteur vidéo (aujourd'hui vérifié par planches d'images) |
-| macOS et Linux | Installateur et chemins adaptés |
+| macOS | Installateur et chemins adaptés, à valider sur une vraie machine |
+| Linux | Retours sur le paquet `.rpm` (Fedora, openSUSE) ; planification du radar avec systemd |
 | Signature du code | Certificat pour éviter l'avertissement SmartScreen de Windows |
-| Documentation en anglais | README et guide du premier montage d'abord |
+| Traduction | L'application, le profil et les guides en anglais (le README l'est déjà) |
 
 Les idées et les demandes passent par les [issues GitHub](https://github.com/rogerfarolix/motivy-studio/issues).

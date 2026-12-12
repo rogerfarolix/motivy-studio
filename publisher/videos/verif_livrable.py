@@ -40,8 +40,9 @@ pr = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_entries',
 v = next(s for s in pr if s['codec_type'] == 'video')
 a = next((s for s in pr if s['codec_type'] == 'audio'), None)
 lignes += ['## ffprobe', '```text', json.dumps(pr, indent=1), '```', '']
-if (v['width'], v['height']) != (1080, 1920):
-    echecs.append(f'format {v["width"]}x{v["height"]} (attendu 1080x1920)')
+attendu = (1920, 1080) if json.loads(projet.read_text(encoding='utf-8')).get('format') == '16:9' else (1080, 1920)
+if (v['width'], v['height']) != attendu:
+    echecs.append(f'format {v["width"]}x{v["height"]} (attendu {attendu[0]}x{attendu[1]})')
 if not a:
     echecs.append('pas de piste son')
 else:

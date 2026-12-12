@@ -37,6 +37,11 @@ Questions à se poser pour chaque phrase :
 - **La phrase annonce-t-elle une suite ?** Alors une liste qui se remplit au fil de la vidéo.
 - **Le spectateur voudra-t-il garder l'information ?** Alors un écran récapitulatif à capturer.
 
+## 2 bis. Ancres de texte ("de", "a", "reperes_mots")
+
+Les ancres sont cherchées par **début de mot** : « 1. » trouve aussi « 10 », « 4. » trouve « 404 ». Ne jamais ancrer
+sur un numéro seul : prendre les mots du titre qui suit (« identité visuelle », « expérience utilisateur »).
+
 ## 3. Rythme et quotas (vérifiés par le contrôleur)
 
 Les valeurs viennent du profil du créateur (`regles` dans `profil.json`). Celles ci-dessous sont celles du profil
@@ -70,7 +75,10 @@ choisis au créateur avant le rendu.
 3. Les énumérations annoncées ont-elles leur liste qui se dévoile ?
 4. La planche des évènements est-elle regardée image par image (rien de coupé, rien de vide, textes lisibles) ?
 5. Les vrais sons sont-ils posés et la critique real-sfx lue (voix à 10, rien au-dessus de la voix) ?
-6. Aucune répétition de lecture (téléprompteur) : relire la transcription autour des mots répétés.
+6. Aucune répétition de lecture (téléprompteur). Whisper « lisse » les faux départs (il écrit le mot une fois et
+   l'étire) : lancer `reprises.py <projet>` et traiter **chaque** zone, en particulier les « faux départ » (silence
+   dans un mot étiré). Pour chaque candidat, retranscrire l'extrait seul (fenêtre de 2 à 3 s) : un mot qui revient
+   ou une hésitation = coupe dans le silence, on garde la dernière prise.
 
 ## 6. Exemples tirés des vidéos du profil d'exemple
 

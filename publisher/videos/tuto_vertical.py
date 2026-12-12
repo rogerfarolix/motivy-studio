@@ -45,6 +45,18 @@ def voix_pro_filtre(src):
     return (f'{eq},volume={pre:.1f}dB,arnndn=m=publisher/videos/assets/rnnoise_sh.rnnn:mix=0.25,'
             f'acompressor=threshold=-20dB:ratio=2.4:attack=15:release=250:makeup=1.5,'
             f'volume={post:.1f}dB,alimiter=limit=0.87:attack=5:release=60')
+def voix_douce_filtre(src):
+    """Voix « douce » (choisie à l'oreille par le créateur le 08/12/2026 sur un rush capté de loin) : gain fixe vers -20 LUFS,
+    sans débruiteur (il hachait les fins de mots), compression légère, puis +4 dB. Aucune normalisation dynamique."""
+    p = subprocess.run(['ffmpeg', '-v', 'info', '-i', str(src), '-vn', '-af', 'highpass=f=80,ebur128=framelog=quiet',
+                        '-f', 'null', '-'], capture_output=True, text=True).stderr
+    vals = re.findall(r'I:\s*([-\d.]+)\s*LUFS', p)
+    i_raw = float(vals[-1]) if vals else -30.0
+    pre = max(-6.0, min(28.0, -20.0 - i_raw))
+    return (f'highpass=f=80,equalizer=f=250:t=q:w=1.2:g=-2,equalizer=f=3500:t=q:w=1.4:g=1.5,volume={pre:.1f}dB,'
+            f'acompressor=threshold=-26dB:ratio=2:attack=20:release=300:knee=6,volume=4dB,alimiter=limit=0.89:attack=5:release=80')
+
+
 PHONE_TOP, PHONE_H = 520, 1180  # écran du téléphone : sous l'en-tête, au-dessus de la zone de description TikTok/Reels
 
 
@@ -112,14 +124,23 @@ def endcard_bg(work, brand):
 # ---------------------------------------------------------------- face caméra
 def face_clip(cfg, work, k, rng):
     c = dict(cfg['face'], debut=rng[0], fin=rng[1])
-    sig = hashlib.md5(json.dumps(['son-une-passe', c.get('vitesse'), c.get('punchs_src'), c.get('supprimer'), c.get('zoom'), c.get('visage')],
-                                 sort_keys=True).encode(), usedforsecurity=False).hexdigest()[:6]
+    sig = hashlib.md5(json.dumps(['son-une-passe', c.get('vitesse'), c.get('punchs_src'), c.get('supprimer'), c.get('zoom'), c.get('visage'),
+                                  c.get('accelerer_src'), c.get('pause_min'), c.get('garde'), c.get('seuil_db'),
+                                  (work / 'silences.json').read_text() if (work / 'silences.json').exists() else ''],
+                                 sort_keys=True).encode(), usedforsecurity=False).hexdigest()[:6]  # tout ce qui change la découpe change le nom
     out = work / f'clip_{k:02d}_face_{rng[0]}-{rng[1]}_{sig}.mp4'  # nom lié au contenu : pas de collision de cache
     v = c.get('vitesse', 1.0)
+    acc = c.get('accelerer_src', [])  # [[début, fin, vitesse]] en temps source : débit plus vif sur ces passages
+
+    def vit(t):
+        return next((vv for x, y, vv in acc if x <= t < y), v)
     segs = []
     for a, b, ph in fe.keep_segments(c, fe.silences(c, work), fe.probe(c['source'])):
-        n_img = max(1, round((b - a) / v * FPS))  # durée de sortie = nombre entier d'images
-        segs.append((a, a + n_img / FPS * v, ph))
+        # la vitesse ne change qu'entre deux morceaux, donc dans une pause : jamais au milieu d'une phrase
+        # (un raccord de vitesse en pleine parole s'entendait comme une coupure)
+        vv = vit((a + b) / 2)
+        n_img = max(1, round((b - a) / vv * FPS))  # durée de sortie = nombre entier d'images
+        segs.append((a, a + n_img / FPS * vv, ph, vv))
     if out.exists():
         return out, segs
     proxy = work / 'proxy.mp4'
@@ -130,14 +151,14 @@ def face_clip(cfg, work, k, rng):
     fx, fy = c['visage']
     z0, z1 = c.get('zoom', [1.12, 1.26])
     punchs = c.get('punchs_src', [])
-    pieces = []  # (a, b, fin_de_phrase, dans_un_punch)
-    for a, b, phrase in segs:
+    pieces = []  # (a, b, fin_de_phrase, dans_un_punch, vitesse)
+    for a, b, phrase, vv in segs:
         cuts = sorted({a, b, *[x for pa, pb in punchs for x in (pa, pb) if a < x < b]})
         for j, (x, y) in enumerate(zip(cuts, cuts[1:])):
             inside = any(pa <= (x + y) / 2 <= pb for pa, pb in punchs)
-            pieces.append((x, y, phrase and j == len(cuts) - 2, inside))
+            pieces.append((x, y, phrase and j == len(cuts) - 2, inside, vv))
     z, parts = z0, []
-    for i, (a, b, phrase, inside) in enumerate(pieces):
+    for i, (a, b, phrase, inside, v) in enumerate(pieces):
         if i and pieces[i - 1][2]:
             z = z1 if z == z0 else z0
         z_seg = z
@@ -158,10 +179,12 @@ def face_clip(cfg, work, k, rng):
     vid = work / f'fvid_{k:02d}.mp4'
     run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-c', 'copy', str(vid)])
     # son de toute la face caméra en une passe, sur les mêmes coupes : sa durée = somme exacte des images
-    n_tot = sum(round((b - a) / v * FPS) for a, b, _, _ in pieces)
+    n_tot = sum(round((b - a) / v * FPS) for a, b, _, _, v in pieces)
+    # chaque morceau garde sa vitesse (atempo : même hauteur de voix) et dure exactement son nombre d'images
     fc = ''.join(f"[0:a]atrim={a:.4f}:{b:.4f},asetpts=PTS-STARTPTS,afade=t=in:d=0.008,"
-                 f"afade=t=out:st={max(0, b - a - 0.012):.4f}:d=0.012[s{i}];" for i, (a, b, _, _) in enumerate(pieces))
-    fc += ''.join(f'[s{i}]' for i in range(len(pieces))) + f'concat=n={len(pieces)}:v=0:a=1,atempo={v},apad,atrim=0:{n_tot / FPS:.4f}[o]'
+                 f"afade=t=out:st={max(0, b - a - 0.012):.4f}:d=0.012,atempo={v},apad,atrim=0:{round((b - a) / v * FPS) / FPS:.4f}[s{i}];"
+                 for i, (a, b, _, _, v) in enumerate(pieces))
+    fc += ''.join(f'[s{i}]' for i in range(len(pieces))) + f'concat=n={len(pieces)}:v=0:a=1,apad,atrim=0:{n_tot / FPS:.4f}[o]'
     aud = work / f'faud_{k:02d}.wav'
     run(['ffmpeg', '-v', 'error', '-y', '-i', str(work / 'voix.wav'), '-filter_complex', fc, '-map', '[o]',
          '-ar', '48000', '-ac', '2', str(aud)])
@@ -219,6 +242,28 @@ def still_clip(work, k, img, dur):
 
 
 # ---------------------------------------------------------------- parole face caméra : outils
+class SpeedMap:
+    """Temps source -> temps de sortie quand chaque segment a sa propre vitesse (a, b, fin_de_phrase, vitesse)."""
+
+    def __init__(self, segs):
+        self.segs, self.starts, t = segs, [], 0.0
+        for a, b, _, v in segs:
+            self.starts.append(t)
+            t += round((b - a) / v * FPS) / FPS
+        self.total = t
+
+    def __call__(self, ts):
+        for (a, b, _, v), o in zip(self.segs, self.starts):
+            if ts < a:
+                return o
+            if ts <= b:
+                return o + (ts - a) / v
+        return self.total
+
+    def inside(self, ts):
+        return any(a <= ts <= b for a, b, _, _ in self.segs)
+
+
 class VMap:
     """Temps source -> temps de sortie, avec l'accélération de la parole."""
 
@@ -447,10 +492,10 @@ def hauteur_cou(base, n=5, rapport=1.45):
     ses, duree, cous = new_session('u2net_human_seg'), fe.probe(base), []
     for k in range(n):
         raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{duree * (k + 1) / (n + 1):.2f}', '-i', str(base), '-frames:v', '1',
-                              '-vf', 'scale=540:960', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
-        if len(raw) < 540 * 960 * 3:
+                              '-vf', f'scale={W // 2}:{H // 2}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+        if len(raw) < (W // 2) * (H // 2) * 3:
             continue
-        m = np.array(remove(Image.fromarray(np.frombuffer(raw, np.uint8).reshape(960, 540, 3)), session=ses, only_mask=True)) > 128
+        m = np.array(remove(Image.fromarray(np.frombuffer(raw, np.uint8).reshape(H // 2, W // 2, 3)), session=ses, only_mask=True)) > 128
         larg = m.sum(1)
         lignes = np.nonzero(larg > 20)[0]
         if not len(lignes):
@@ -458,6 +503,8 @@ def hauteur_cou(base, n=5, rapport=1.45):
         haut = int(lignes[0])
         largeur = float(np.percentile(larg[haut:haut + 150], 90))  # largeur de la tête (avant le col)
         cous.append((haut + rapport * largeur) * 2)  # menton : tête ≈ rapport x sa largeur
+    if W > H:  # paysage : le menton est vers 55 % de la hauteur
+        return int(min(700, max(520, float(np.median(cous)) if cous else 600)))
     y = float(np.median(cous)) if cous else 1150
     return int(min(1240, max(1040, y)))
 
@@ -472,10 +519,10 @@ def fond_net(base, n=3):
     duree = fe.probe(base)
     for k in range(n):
         raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{duree * (k + 1) / (n + 1):.2f}', '-i', str(base), '-frames:v', '1',
-                              '-vf', 'scale=540:960', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
-        if len(raw) < 540 * 960 * 3:
+                              '-vf', f'scale={W // 2}:{H // 2}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+        if len(raw) < (W // 2) * (H // 2) * 3:
             continue
-        im = np.frombuffer(raw, np.uint8).reshape(960, 540, 3)
+        im = np.frombuffer(raw, np.uint8).reshape(H // 2, W // 2, 3)
         m = (np.array(remove(Image.fromarray(im), session=ses, only_mask=True)) > 128).astype(np.uint8)
         lap = np.abs(cv2.Laplacian(cv2.cvtColor(im, cv2.COLOR_RGB2GRAY), cv2.CV_64F))
         fond, perso = ~(cv2.dilate(m, np.ones((25, 25))) > 0), cv2.erode(m, np.ones((15, 15))) > 0
@@ -492,7 +539,7 @@ def flou_fond(work, base, force, pas=10):
     out = work / f'base_flou_{force}_{base.stat().st_size}.mp4'
     if out.exists():
         return out
-    mw, mh = 288, 512
+    mw, mh = (288, 512) if H > W else (512, 288)
     ses, k, prec, cible = new_session('u2netp'), 0, None, None
     dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', str(base), '-vf', f'scale={mw}:{mh}', '-f', 'rawvideo',
                             '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
@@ -518,13 +565,24 @@ def flou_fond(work, base, force, pas=10):
     enc.stdin.close()
     enc.wait()
     dec.wait()
-    fc = (f"[0:v]split[a][b];[b]scale=540:960,gblur=sigma={force / 2},scale=1080:1920[fond];"
-          f"[1:v]scale=1080:1920,gblur=sigma=4,format=gray[m];[a][m]alphamerge[net];"
+    fc = (f"[0:v]split[a][b];[b]scale={W // 2}:{H // 2},gblur=sigma={force / 2},scale={W}:{H}[fond];"
+          f"[1:v]scale={W}:{H},gblur=sigma=4,format=gray[m];[a][m]alphamerge[net];"
           f"[fond][net]overlay=format=auto,format=yuv420p[v]")
     run(['ffmpeg', '-v', 'error', '-y', '-i', str(base), '-i', str(masques), '-filter_complex', fc, '-map', '[v]',
          '-map', '0:a', '-c:v', 'libx264', '-crf', '16', '-preset', 'fast', '-c:a', 'copy', str(out)])
     masques.unlink(missing_ok=True)
     return out
+
+def visage_sortie(face):
+    """Position du visage dans l'image montée (recadrage du premier zoom) : centre des ouvertures en cercle et
+    repère des sous-titres « côté » en 16:9."""
+    fx, fy = face.get('visage', [W / 2, H * 0.4])
+    z = face.get('zoom', [1.12, 1.26])[0]
+    cw, ch = W / z, H / z
+    x = min(max(fx - cw / 2, 0), W - cw)
+    y = min(max(fy - ch * 0.40, 0), H - ch)
+    return [round((fx - x) * z), round((fy - y) * z)]
+
 
 def enveloppe_voix(base, t0, t1):
     """Volume de la voix, 30 valeurs/s entre 0 et 1 : la bouche de l'avatar suit la voix."""
@@ -549,7 +607,7 @@ def detoure_personne(work, base, e):
         ses = new_session('u2net_human_seg')
         for f in sorted(d.glob('f*.png')):
             im = Image.open(f).convert('RGB')
-            m = remove(im.resize((540, 960)), session=ses, only_mask=True).resize(im.size, Image.BILINEAR)
+            m = remove(im.resize((W // 2, H // 2)), session=ses, only_mask=True).resize(im.size, Image.BILINEAR)
             im.putalpha(m)
             im.save(d / ('c' + f.name[1:]))
             f.unlink()
@@ -608,7 +666,7 @@ def icone3d(nom):
 def deplier_emojis(evs):
     """Groupe d'emojis animés : {"type": "emoji", "a": "...", "emojis": [{"emoji": "1f3e0", "mot": "remote"}, ...]}
     -> un emoji par mot, apparition au mot près, positions alternées autour de la tête (compte pour 1 animation)."""
-    POS = [[790, 330], [70, 520], [790, 700], [70, 300]]
+    POS = [[790, 330], [70, 520], [790, 700], [70, 300]] if H > W else [[1290, 110], [430, 120], [1330, 560], [390, 560]]
     out = []
     for ev in evs:
         if ev.get('type') == 'emoji' and ev.get('emojis'):
@@ -634,7 +692,10 @@ def emoji_anime(code):
 
 
 def main():
+    global W, H
     cfg = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
+    if cfg.get('format') == '16:9':  # YouTube paysage 1920x1080 (calque parole_overlay_169.html)
+        W, H = 1920, 1080
     # règles du profil vérifiées AVANT tout rendu (un agent ne peut pas les contourner)
     if subprocess.run([sys.executable, str(ROOT / 'controle_regles.py'), sys.argv[1]]).returncode:
         sys.exit('Rendu refusé : corrige les règles signalées ci-dessus.')
@@ -659,6 +720,17 @@ def main():
         pass
     work = Path(cfg['travail'])
     work.mkdir(parents=True, exist_ok=True)
+    verrou = work / '.rendu.lock'  # deux rendus du même projet écrivent le même fichier : vidéo corrompue (vu le 02/12/2026)
+    if verrou.exists():
+        try:
+            pid = int(verrou.read_text().strip())
+            os.kill(pid, 0)  # le rendu précédent tourne encore
+            sys.exit(f'Un rendu de ce projet tourne déjà (processus {pid}). Attends sa fin ou arrête-le.')
+        except (ValueError, OSError, SystemError):
+            pass  # verrou laissé par un rendu interrompu : on le reprend
+    verrou.write_text(str(os.getpid()))
+    import atexit
+    atexit.register(lambda: verrou.unlink(missing_ok=True))
     fcfg = dict(cfg['face'], travail=str(work))
     cfg['face'] = fcfg
     tr = fe.transcribe(fcfg, work)
@@ -686,8 +758,13 @@ def main():
                 pr.append([tsrc(pc[0]), tsrc(pc[1], True)])
             fd.pos = 0
             cfg['face']['punchs_src'] = pr
+            ac = []  # passages accélérés, donnés par le texte : [« de », « a », vitesse]
+            for de_, a_, vv in part.get('accelerer', []):
+                ac.append([tsrc(de_), tsrc(a_, True), vv])
+            fd.pos = 0
+            cfg['face']['accelerer_src'] = ac
             clip, segs = face_clip(cfg, work, k, part['face'])
-            mp = VMap(fe.Map(segs), cfg['face'].get('vitesse', 1.0))
+            mp = VMap(SpeedMap(segs), 1.0)
             off = t
             pw = [w for w in words if part['face'][0] <= w['start'] <= part['face'][1]]
             if cfg.get('sous_titres', 'cote') in ('accent', 'cote', 'cou'):  # « cou » = style par défaut depuis le 01/12/2026
@@ -822,7 +899,7 @@ def main():
                 for u in e['cut'][::max(1, len(e['cut']) // 6)]:
                     chemin = url2pathname(urlsplit(u).path)
                     with Image.open(chemin) as image:
-                        al = image.getchannel('A').crop((340, 0, 740, 1920))
+                        al = image.getchannel('A').crop((W // 2 - 200, 0, W // 2 + 200, H))
                     bb = al.point(lambda v: 255 if v > 128 else 0).getbbox()
                     if bb:
                         hauts.append(bb[1])
@@ -834,7 +911,7 @@ def main():
     page = (ROOT / cfg.get('calque', 'tuto_overlay.html')).read_text(encoding='utf-8')
     data = dict(events=events, caps=caps, caps2=caps2, brand=cfg.get('couleur', '#FF5A1F'), accent=cfg.get('accent', '#f3a48e'),
                 fond=cfg.get('fond'), sombre=cfg.get('sombre'), halo=cfg.get('halo'),
-                style=cfg.get('sous_titres', 'cote'), cou_y=cou_y)
+                style=cfg.get('sous_titres', 'cote'), cou_y=cou_y, W=W, H=H, face=visage_sortie(fcfg), ecart=cfg.get('ecart_sous_titres', 250))
     page = _profil.injecter_polices(page, prof)  # polices chargées dans le profil (texte, titres, mono)
     html = work / 'overlay.html'
     html.write_text(page.replace('__FONTS__', fe.FONTS).replace('__LOTTIE__', (ROOT / 'assets' / 'lottie.min.js').resolve().as_uri()).replace('__DATA__', json.dumps(data, ensure_ascii=False)), encoding='utf-8')
@@ -856,7 +933,8 @@ def main():
     else:
         vin = base
     # traitement de la voix : réglable par projet (« voix_filtre »)
-    voix = (voix_pro_filtre(vin) if cfg.get('voix_filtre') == 'pro' else cfg.get('voix_filtre')) if cfg.get('voix_filtre') else None
+    voix = ({'pro': voix_pro_filtre, 'douce': voix_douce_filtre}[cfg['voix_filtre']](vin) if cfg.get('voix_filtre') in ('pro', 'douce')
+            else cfg.get('voix_filtre')) if cfg.get('voix_filtre') else None
     voix = voix or cfg.get('voix_filtre_defaut', 'highpass=f=70,acompressor=threshold=0.08:ratio=3:attack=5:release=120,loudnorm=I=-15:TP=-1.5')
     voix += ',aresample=48000:async=1'
     if cfg.get('sons') == 'externe':  # vrais sons posés ensuite par real-sfx (earshot, Openverse, bibliothèque) : pas de synthèse ici

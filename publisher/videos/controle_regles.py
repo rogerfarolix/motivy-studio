@@ -35,7 +35,10 @@ agent = zone.group(1) if zone else ''
 noyau = ZONE.sub('', html)
 
 # 1. noyau
-if hashlib.sha256(noyau.encode('utf-8')).hexdigest() != (ICI / 'parole_overlay.noyau.sha256').read_text().strip():
+empreinte = ICI / (Path(cfg.get('calque', 'parole_overlay.html')).stem + '.noyau.sha256')  # chaque calque a son verrou
+if not empreinte.exists():
+    empreinte = ICI / 'parole_overlay.noyau.sha256'
+if hashlib.sha256(noyau.encode('utf-8')).hexdigest() != empreinte.read_text().strip():
     erreurs.append('Le noyau de parole_overlay.html a été modifié. Remets-le (copie : parole_overlay.noyau.html) et '
                    'ajoute tes scènes uniquement dans la ZONE AGENT (SC_AGENT / ANIM_AGENT).')
 
@@ -54,13 +57,17 @@ for k in ('couleur', 'accent', 'fond', 'sombre', 'halo'):
         erreurs.append(f'"{k}" défini à la main ({cfg[k]}) : interdit sans validation de le créateur.')
 if cfg.get('sous_titres', 'cote') not in ('cou', 'cote', 'deux_cotes'):
     erreurs.append('"sous_titres" doit être « cou », « cote » ou « deux_cotes » (style validé).')
-if cfg.get('voix_filtre') != 'pro':
-    erreurs.append('"voix_filtre" doit être « pro ».')
+if cfg.get('voix_filtre') not in ('pro', 'douce'):  # « douce » : rush capté de loin (choix de le créateur du 08/12/2026)
+    erreurs.append('"voix_filtre" doit être « pro » ou « douce ».')
 face = cfg.get('face', {})
 if max(face.get('zoom', [1.12, 1.26])) > REG['zoom_max']:
     erreurs.append(f'zoom {face.get("zoom")} : pas de zoom rapproché (max 1.26).')
 if face.get('seuil_db', -50) != 'auto' and face.get('seuil_db', -50) > -48:
     erreurs.append(f'seuil_db {face.get("seuil_db")} : trop haut, coupe les fins de mots (-50).')
+for p in cfg.get('parties', []):  # débit plus vif sur certains passages (demande de le créateur du 08/12/2026) : léger seulement
+    for acc in p.get('accelerer', []):
+        if len(acc) != 3 or not 1.0 <= float(acc[2]) <= 1.10:
+            erreurs.append(f'accelerer {acc} : [« de », « a », vitesse] avec une vitesse entre 1,00 et 1,10 (voix naturelle).')
 if any(p.get('punchs') for p in cfg.get('parties', [])):
     erreurs.append('"punchs" (zooms rapprochés) interdits.')
 

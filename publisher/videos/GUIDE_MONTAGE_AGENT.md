@@ -40,7 +40,9 @@ d'écrire le fichier projet JSON et de **vérifier**.
 
 | Outil | Rôle |
 |---|---|
-| `tuto_vertical.py <projet.json>` | Montage complet vertical 1080x1920 : coupe, synchro, sous-titres, calque, effets, son |
+| `tuto_vertical.py <projet.json>` | Montage complet : vertical 1080x1920 par défaut, YouTube 1920x1080 avec `"format": "16:9"` et `"calque": "parole_overlay_169.html"` (coupe, synchro, sous-titres, calque, effets, son) |
+| `calque_169.py [--verrou]` | Régénère le calque 16:9 depuis le calque vertical (après toute modification de celui-ci), puis repose son verrou |
+| `test_calque_169.py <image_1920x1080.jpg> <dossier>` | Aperçu fixe de chaque scène 16:9 sur une image du rush, sans rendu |
 | `parole_overlay.html` | Calque (sous-titres, cartes, maquettes `SC`, plans) : rendu image par image |
 | `phrases.py <projet.json> auto 0.2` | Silences réels + transcription **phrase par phrase** (repérer les reprises) |
 | `verif_son.py <projet.json>` | Son monté seul : pauses restantes + transcription + « DOUBLON PROBABLE » |
@@ -118,6 +120,17 @@ option ou une scène. Une modification du style par défaut change toutes les vi
   phrase, rien de plus proche. Pas de `punchs`.
 - Son : `"voix_filtre": "pro"` (RNNoise + égaliseur + de-esser + compression + -14 LUFS). Ne remplace pas RNNoise par
   `afftdn` : il débruite moins bien.
+- **Voix captée de loin** (téléphone posé à 2 m, voix à -35 LUFS ou moins) : `"voix_filtre": "douce"` (sans RNNoise,
+  compression légère, aucune coupure dans la voix), `"pause_min": 0.35`, `"garde": [0.22, 0.32]`. Avec « pro » sur
+  ce genre de rush, le son « coupe et remonte » pendant la parole. Au mixage final : gain fixe mesuré puis limiteur,
+  jamais de normalisation dynamique (`loudnorm` en une passe fait pomper la voix).
+- **Accélérer un passage** (débit plus naturel, moins « lu ») : dans une partie,
+  `"accelerer": [["premiers mots du passage", "derniers mots", 1.05]]`, vitesse entre 1.00 et 1.10. La vitesse ne
+  change qu'entre deux morceaux, donc dans une pause, jamais au milieu d'une phrase.
+- **Reprises courtes** (« quelqu'un… quelqu'un du marketing ») : la transcription du rush entier les efface. Pour
+  chaque zone signalée par `reprises.py` (mot étiré, silence dans un mot) et chaque fin de vidéo : loupe
+  `reprises.py <projet> 30.0-33.0`, puis couper la première prise dans `supprimer`. `reprises.py --retranscrire`
+  réécrit `transcript.json` : restaurer `transcript.avant_retranscription.json` avant le rendu.
 - Effets sonores : discrets (whoosh à l'entrée d'une maquette, tick sur les cartes mot par mot, ding final).
   **Pas de « pop » sur les sous-titres** (le créateur ne le veut pas).
 - Musique : jamais un titre commercial intégré (détection des plateformes). Piste libre seulement, sous les parties
