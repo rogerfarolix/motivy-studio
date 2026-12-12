@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Installation de Motivy Studio sous Linux en une commande :
-#   curl -fsSL https://raw.githubusercontent.com/thekiller-dev/motivy-studio/main/installateur/installer-linux.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/rogerfarolix/motivy-studio/main/installateur/installer-linux.sh | bash
 # Télécharge le paquet de la dernière version (deb ou rpm), le vérifie, l'installe avec toutes ses dépendances
 # (Python, Chromium, FFmpeg...) puis pose l'icône dans le menu Applications. Le premier lancement ne télécharge plus rien.
 set -euo pipefail
 
-depot="${MOTIVY_REPO:-thekiller-dev/motivy-studio}"
+depot="${MOTIVY_REPO:-rogerfarolix/motivy-studio}"
 version="${MOTIVY_VERSION:-}"
 
 echo_etape() { printf '\n== %s\n' "$*"; }

@@ -5,7 +5,7 @@
 Tu filmes face caméra avec ton téléphone, Motivy monte la vidéo sur ton PC.
 Ton IA (Claude Code, Antigravity ou Grok Build) pilote le montage en suivant ton style.
 
-[![Étoiles](https://img.shields.io/github/stars/thekiller-dev/motivy-studio?style=flat&label=%C3%A9toiles&color=0a0a0a)](https://github.com/thekiller-dev/motivy-studio/stargazers)
+[![Étoiles](https://img.shields.io/github/stars/rogerfarolix/motivy-studio?style=flat&label=%C3%A9toiles&color=0a0a0a)](https://github.com/rogerfarolix/motivy-studio/stargazers)
 [![Licence Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-872323)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0a0a0a)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-0a0a0a)
@@ -86,7 +86,7 @@ Ton profil décrit ton style : couleurs, position des sous-titres, ce que tu veu
 ## Installation (Windows 10 ou 11)
 
 ```powershell
-git clone https://github.com/thekiller-dev/motivy-studio.git
+git clone https://github.com/rogerfarolix/motivy-studio.git
 cd motivy-studio
 powershell -ExecutionPolicy Bypass -File installateur\installer.ps1
 ```
@@ -109,7 +109,7 @@ l'installation**. Le lancement ne télécharge plus rien. Prévois quelques minu
 Sous Ubuntu, Debian, Zorin, Linux Mint, Fedora et dérivés (PC Intel/AMD ou ARM 64 bits) :
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/thekiller-dev/motivy-studio/main/installateur/installer-linux.sh | bash
+curl -fsSL https://raw.githubusercontent.com/rogerfarolix/motivy-studio/main/installateur/installer-linux.sh | bash
 ```
 
 La commande détecte ta distribution et ton processeur, télécharge la dernière version, vérifie son empreinte SHA-256,
@@ -120,7 +120,7 @@ dock, **Épingler au dock** (sous GNOME), ou clic droit dans le menu Application
 ### Choisir un fichier à la main
 
 Télécharge le fichier de la dernière version sur la
-[page des versions](https://github.com/thekiller-dev/motivy-studio/releases/latest). `x86_64` (ou `amd64`) convient
+[page des versions](https://github.com/rogerfarolix/motivy-studio/releases/latest). `x86_64` (ou `amd64`) convient
 aux PC Intel et AMD, `aarch64` (ou `arm64`) aux machines ARM 64 bits. `uname -m` donne la tienne.
 
 | Ta distribution | Fichier | Commande |
@@ -133,14 +133,14 @@ aux PC Intel et AMD, `aarch64` (ou `arm64`) aux machines ARM 64 bits. `uname -m`
 Pour vérifier un fichier téléchargé, récupère `SHA256SUMS` sur la même page puis lance
 `sha256sum --check --ignore-missing SHA256SUMS` dans le dossier de téléchargement.
 
-Exemple complet en ligne de commande, pour la version 0.3.0 sur un PC Intel ou AMD sous Ubuntu :
+Exemple complet en ligne de commande, pour la version 0.4.0 sur un PC Intel ou AMD sous Ubuntu :
 
 ```bash
 cd ~/Téléchargements
-curl -LO https://github.com/thekiller-dev/motivy-studio/releases/download/v0.3.0/motivy-studio_0.3.0-1_amd64.deb
-curl -LO https://github.com/thekiller-dev/motivy-studio/releases/download/v0.3.0/SHA256SUMS
+curl -LO https://github.com/rogerfarolix/motivy-studio/releases/download/v0.4.0/motivy-studio_0.4.0-1_amd64.deb
+curl -LO https://github.com/rogerfarolix/motivy-studio/releases/download/v0.4.0/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-sudo apt install ./motivy-studio_0.3.0-1_amd64.deb
+sudo apt install ./motivy-studio_0.4.0-1_amd64.deb
 ```
 
 ### Ce que fait chaque format
@@ -215,7 +215,7 @@ et les bibliothèques graphiques d’Electron. Sur une autre distribution, utili
 ```bash
 sudo apt update
 sudo apt install git ca-certificates python3 python3-venv ffmpeg libgtk-3-0t64 libnss3 libgbm1 libasound2t64
-git clone https://github.com/thekiller-dev/motivy-studio.git
+git clone https://github.com/rogerfarolix/motivy-studio.git
 cd motivy-studio
 bash installateur/installer.sh
 ```

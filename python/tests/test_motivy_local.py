@@ -396,6 +396,20 @@ class ModelesTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.modeles.importer("pas du json")
 
+    def test_import_refuse_une_image_locale(self):
+        visuel = {"nom": "V", "type": "visuel", "champs": [{"cle": "photo", "label": "Photo", "type": "image"}],
+                  "spec": {"title": "Titre", "image": "{{photo}}"}}
+        self.assertEqual(self.modeles.importer(json.dumps(visuel))["spec"]["image"], "{{photo}}")
+        for image in ("C:/Users/moi/Pictures/passeport.jpg", "/home/moi/photo.png", "~/photo.png", "photo.jpg"):
+            with self.assertRaises(ValueError):
+                self.modeles.importer(json.dumps({**visuel, "spec": {"title": "T", "image": image}}))
+        with self.assertRaises(ValueError):
+            self.modeles.importer(json.dumps({**visuel, "spec": {"title": "/home/moi/notes/a"}}))
+        champs = [{"cle": "photo", "label": "Photo", "type": "image", "defaut": "C:/Users/moi/photo.jpg"}]
+        r = self.modeles.importer(json.dumps({**visuel, "champs": champs}))
+        self.assertEqual(r["champs"][0]["defaut"], "")
+        self.assertEqual(self.modeles.importer(json.dumps({**visuel, "spec": {"title": "29 € /mois"}}))["nom"], "V")
+
     def test_exporter_puis_reimporter(self):
         m = self.modeles.charger("cles-etiquettes")
         propre = {k: v for k, v in m.items() if k != "origine"}

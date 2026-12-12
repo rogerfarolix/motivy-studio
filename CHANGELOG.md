@@ -8,6 +8,13 @@ L'application te prévient au démarrage quand une nouvelle version est publiée
 
 ## Non publié
 
+### Sécurité
+- Modèles importés : plus aucun chemin de fichier accepté (ni dans la demande de rendu, ni dans les valeurs par défaut). L'image d'un visuel ne peut être qu'un champ à remplir (`{{photo}}`) : un modèle partagé ne peut plus copier dans le rendu une image de ton ordinateur.
+- Les liens d'installation Linux (README, script en une commande, fiches des paquets) pointent vers le dépôt officiel `rogerfarolix/motivy-studio`.
+
+### Merci
+- Version Linux, carrousels et visuels éditoriaux, modèles et profil complet : merci @thekiller-dev (#2).
+
 ### Ajouté (modèles, logo, objets 3D)
 - Modèles : des formats de carrousels et de visuels réutilisables et partageables (onglet « Modèles » de l'application, outils MCP `motivy_list_templates`, `motivy_render_template`, `motivy_save_template`). Un modèle est un fichier JSON qu'on exporte et qu'on importe ; les fichiers reçus sont vérifiés (aucun HTML, aucun chemin de fichier, clés autorisées seulement). Six modèles fournis : positionnement 3D, raisons numérotées, les 5 clés, trio d'acronymes, affiche d'annonce, clés avec bulles.
 - Objets 3D : icônes Fluent Emoji 3D (Microsoft, licence MIT) dans les carrousels (`objet3d`, types `objet` et `numero`) et les visuels (gabarits `trio`, `affiche`, `etiquettes`).

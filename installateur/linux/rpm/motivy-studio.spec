@@ -10,7 +10,7 @@ Version:        %{version_app}
 Release:        1
 Summary:        Montage vidéo et création de visuels sur le poste de travail
 License:        Apache-2.0
-URL:            https://github.com/thekiller-dev/motivy-studio
+URL:            https://github.com/rogerfarolix/motivy-studio
 ExclusiveArch:  x86_64 aarch64
 Requires:       python3 >= 3.12
 Requires:       /usr/bin/ffmpeg

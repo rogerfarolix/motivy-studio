@@ -72,9 +72,44 @@ def valider(m: dict[str, Any], importe: bool = False) -> dict[str, Any]:
     texte = json.dumps(spec, ensure_ascii=False)
     if "<" in texte or ".." in texte or "file:" in texte.lower():
         raise ValueError("Le modèle ne doit contenir ni HTML ni chemin de fichier")
+    if importe:
+        _verifier_import(spec, champs)
     mid = slug(str(m.get("id") or nom))
     return {"id": mid, "nom": nom[:80], "description": str(m.get("description") or "")[:400], "type": typ,
             "auteur": str(m.get("auteur") or "")[:80], "champs": champs, "spec": spec}
+
+
+CHEMIN = re.compile(r"^\s*([A-Za-z]:[\\/]|\\\\|/[^/\s]+/|~[\\/])")
+
+
+def _verifier_import(spec: dict[str, Any], champs: list[dict[str, Any]]) -> None:
+    """Règles d'un modèle venu d'ailleurs : aucun chemin de fichier, ni dans la spec ni dans les valeurs par défaut.
+
+    Une image (`image` d'un visuel) ne peut être qu'un champ à remplir ({{cle}}) : sinon un modèle partagé pourrait
+    copier dans le rendu une image de l'ordinateur de la personne qui l'utilise.
+    """
+    def chaines(v: Any):
+        if isinstance(v, str):
+            yield v
+        elif isinstance(v, list):
+            for x in v:
+                yield from chaines(x)
+        elif isinstance(v, dict):
+            for x in v.values():
+                yield from chaines(x)
+
+    for t in chaines(spec):
+        if CHEMIN.match(t):
+            raise ValueError("Un modèle importé ne doit contenir aucun chemin de fichier")
+    image = spec.get("image")
+    if image not in (None, "") and not (isinstance(image, str) and MARQUEUR.fullmatch(image.strip())):
+        raise ValueError("image : un modèle importé ne peut demander qu'un champ à remplir, par exemple {{photo}}")
+    for c in champs:
+        d = c["defaut"]
+        if c["type"] == "image":
+            c["defaut"] = ""
+        elif "<" in d or ".." in d or "file:" in d.lower() or CHEMIN.match(d):
+            raise ValueError(f"champ {c['cle']} : valeur par défaut refusée (ni HTML ni chemin de fichier)")
 
 
 def _fichiers():
